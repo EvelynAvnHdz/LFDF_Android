@@ -1,0 +1,172 @@
+package com.ifd.scr.licenciafederaldigital.viewmodel
+
+import android.util.Log
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.ifd.scr.licenciafederaldigital.data.model.LicenciaResponse
+import com.ifd.scr.licenciafederaldigital.data.model.LoginDataModel
+import com.ifd.scr.licenciafederaldigital.data.model.SignUpUser
+import com.ifd.scr.licenciafederaldigital.data.model.TermsModels
+import com.ifd.scr.licenciafederaldigital.data.model.responseForms
+import com.ifd.scr.licenciafederaldigital.data.remote.ApiService
+import com.ifd.scr.licenciafederaldigital.data.remote.RetrofitClient
+import com.ifd.scr.licenciafederaldigital.data.repository.DataRepository
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import org.json.JSONArray
+import org.json.JSONObject
+import retrofit2.HttpException
+
+class DataViewModel: ViewModel() {
+    private val api = RetrofitClient.instance.create(ApiService::class.java)
+    private val repository = DataRepository(api)
+
+    private val _loading = MutableStateFlow(false)
+    val loading: StateFlow<Boolean> = _loading
+
+    private val _termsResult = MutableStateFlow<TermsModels?>(null)
+    val termsResult: StateFlow<TermsModels?> = _termsResult
+
+    private val _formsResult = MutableStateFlow<responseForms?>(null)
+    val     formsResult: StateFlow<responseForms?> = _formsResult
+
+    private val _licenceResult = MutableStateFlow<LicenciaResponse?>(null)
+    val licenceResult: StateFlow<LicenciaResponse?> = _licenceResult
+
+    private val _error = MutableStateFlow<String>("")
+    val     error: StateFlow<String> = _error
+
+    private val _validationErrors = MutableStateFlow<Map<String, String>>(emptyMap())
+    val validationErrors: StateFlow<Map<String, String>> = _validationErrors
+
+
+    fun termsCondition() {
+        viewModelScope.launch {
+            _loading.value = true
+
+            val response = withTimeoutOrNull(10_000) {
+                repository.getTerminsAndConditions()
+            }
+
+            if (response != null) {
+                Log.e("TERMINOS Y CONDICIONES", response.toString())
+                _termsResult.value = response
+            } else {
+                _termsResult.value = null
+                _error.value = "Estamos teniendo problemas en conseguir información. Intenta más tarde."
+            }
+
+            _loading.value = false
+        }
+    }
+
+
+    fun dataForms(curp: String, telefono: String, contrasena: String) {
+        viewModelScope.launch {
+            try {
+                _loading.value = true
+                _error.value = ""
+                _validationErrors.value = emptyMap()
+                _formsResult.value = null
+
+                val response = repository.sendDataForms(SignUpUser(curp, telefono, contrasena))
+                Log.e("RESPONSE RECEIVED", "Response: $response")
+                _formsResult.value = response
+                Log.e("FORMS RESULT SET", "formsResult.value: ${_formsResult.value}")
+
+            } catch (e: HttpException) {
+                _formsResult.value = null
+                val errorBody = e.response()?.errorBody()?.string()
+                Log.e("ERROR HTTP", "Code: ${e.code()}, Body: $errorBody")
+
+                if (errorBody != null) {
+                    try {
+                        Log.e("Error body", errorBody)
+                        val jsonError = JSONObject(errorBody)
+
+                        if (jsonError.has("errors")) {
+                            val errorsObject = jsonError.getJSONObject("errors")
+                            val errorsMap = mutableMapOf<String, String>()
+
+                            errorsObject.keys().forEach { key ->
+                                val errorValue = errorsObject.getString(key)
+                                errorsMap[key] = errorValue
+                                Log.e("VALIDATION ERROR", "$key: $errorValue")
+                            }
+
+                            _validationErrors.value = errorsMap
+                            _error.value = errorsMap.values.firstOrNull() ?: "Error de validación"
+                        }
+                        else if (jsonError.has("message") && jsonError.get("message") is String) {
+                            val message = jsonError.getString("message")
+                            _error.value = message
+                            _validationErrors.value = mapOf("telefono" to message)
+                            Log.e("ERROR MESSAGE", message)
+                        }
+                        else {
+                            val errorsMap = mutableMapOf<String, String>()
+
+                            jsonError.keys().forEach { key ->
+                                val errorValue = jsonError.get(key)
+
+                                val message = when (errorValue) {
+                                    is JSONArray -> {
+                                        if (errorValue.length() > 0) {
+                                            errorValue.getString(0)
+                                        } else {
+                                            "Error de validación"
+                                        }
+                                    }
+                                    is String -> errorValue
+                                    else -> errorValue.toString()
+                                }
+
+                                errorsMap[key] = message
+                                Log.e("VALIDATION ERROR", "$key: $message")
+                            }
+
+                            _validationErrors.value = errorsMap
+                            _error.value = errorsMap.values.firstOrNull() ?: "Error de validación"
+                        }
+
+                    } catch (jsonException: Exception) {
+                        Log.e("JSON PARSE ERROR", jsonException.message.toString())
+                        _error.value = errorBody
+                    }
+                } else {
+                    _error.value = "Error HTTP ${e.code()}: ${e.message()}"
+                }
+
+            } catch (e: Exception) {
+                _formsResult.value = null
+                Log.e("ERROR GENERAL", e.message.toString())
+                _error.value = e.message ?: "Error desconocido"
+
+            } catch (e: TimeoutCancellationException) {
+                _error.value = "Tiempo de espera agotado."
+            }finally {
+                _loading.value = false
+            }
+        }
+    }
+
+    fun getLicense(password: String, expediente_medico: String?) {
+        Log.e("DATA RESPONSE VIEWMODEL 1: ", "${password} ${expediente_medico}")
+        viewModelScope.launch {
+            try {
+                _loading.value = true
+                val response = repository.getLicencia(LoginDataModel(password,expediente_medico))
+                Log.e("DATA RESPONSE VIEWMODEL 2: ", response.licencia.observaciones.toString())
+                _licenceResult.value = response
+
+            } catch (e: Exception) {
+                _licenceResult.value = null
+            } finally {
+                _loading.value = false
+            }
+        }
+    }
+}
