@@ -38,7 +38,7 @@ import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.core.content.ContextCompat
-import com.ifd.scr.licenciafederaldigital.R
+import mx.sct.licencia.R
 import com.ifd.scr.licenciafederaldigital.data.database.AppDatabase
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch

@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
-import com.ifd.scr.licenciafederaldigital.R
+import mx.sct.licencia.R
 
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -132,12 +132,12 @@ fun ExpedienteScreen(navController: NavHostController) {
                         .padding(start = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
+                    /*Icon(
                         Icons.Default.Help,
                         contentDescription = null,
                         tint = Color(0xFF9D2449),
                         modifier = Modifier.size(20.dp)
-                    )
+                    )*/
                     Spacer(modifier = Modifier.width(8.dp))
                     TextButton(
                         onClick = {
@@ -145,12 +145,12 @@ fun ExpedienteScreen(navController: NavHostController) {
                         },
                         contentPadding = PaddingValues(0.dp)
                     ) {
-                        Text(
+                        /*Text(
                             text = "¿No encuentras tu número?",
                             color = Color(0xFF9D2449),
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium
-                        )
+                        )*/
                     }
                 }
 

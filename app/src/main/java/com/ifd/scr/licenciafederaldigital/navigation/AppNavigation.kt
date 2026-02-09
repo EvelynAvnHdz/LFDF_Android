@@ -1,8 +1,6 @@
-package com.ifd.scr.licenciafederaldigital.navigation
-
+package mx.sct.licencia.navigation
 
 import androidx.compose.runtime.Composable
-import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -20,8 +18,8 @@ import com.ifd.scr.licenciafederaldigital.ui.screens.LoginPin
 import com.ifd.scr.licenciafederaldigital.ui.screens.PageNav
 import com.ifd.scr.licenciafederaldigital.ui.screens.QRCodeView
 import com.ifd.scr.licenciafederaldigital.ui.screens.RailwayLicenseScreen
-import com.ifd.scr.licenciafederaldigital.ui.screens.ScanQR
-import com.ifd.scr.licenciafederaldigital.ui.screens.TerminosScreen
+import mx.sct.licencia.ScanQR
+import mx.sct.licencia.TerminosScreen
 
 
 @Composable

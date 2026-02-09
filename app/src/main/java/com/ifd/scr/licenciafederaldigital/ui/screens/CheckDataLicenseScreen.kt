@@ -50,7 +50,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
-import com.ifd.scr.licenciafederaldigital.R
+import mx.sct.licencia.R
 import com.ifd.scr.licenciafederaldigital.ui.dialogs.ServerErrorDialog
 import com.ifd.scr.licenciafederaldigital.util.UserPrefs
 import com.ifd.scr.licenciafederaldigital.viewmodel.DataViewModel

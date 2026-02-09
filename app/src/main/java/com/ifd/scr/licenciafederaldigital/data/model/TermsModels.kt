@@ -90,23 +90,29 @@ data class Licencia(
     @SerializedName("antiguedad")
     val antiguedad: String,
 
-    @SerializedName("text_validez")
-    val textValidez: String,
-
     @SerializedName("validez")
     val validez: String,
 
     @SerializedName("tipo_licencia")
     val tipoLicencia: String,
 
-    @SerializedName("tipo_licencia_articulo")
-    val tipoLicenciaArticulo: String,
+    @SerializedName("text_validez")
+    val textValidez: String,
 
     @SerializedName("num_expediente_med")
     val numExpedienteMed: Int,
 
     @SerializedName("lugar_tramite")
     val lugarTramite: String,
+
+    @SerializedName("tipo_licencia_articulo")
+    val tipoLicenciaArticulo: String,
+
+    @SerializedName("capacidades")
+    val capacidades: String,
+
+    @SerializedName("empresa")
+    val empresa: String,
 
     @SerializedName("nombre_director")
     val nombreDirector: String,

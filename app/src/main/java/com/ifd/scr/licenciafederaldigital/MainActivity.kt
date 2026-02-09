@@ -1,29 +1,22 @@
-package com.ifd.scr.licenciafederaldigital
+package mx.sct.licencia
 
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
+
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.tooling.preview.Preview
+
 import androidx.fragment.app.FragmentActivity
 import com.ifd.scr.licenciafederaldigital.data.database.AppDatabase
-import com.ifd.scr.licenciafederaldigital.navigation.AppNavHost
-import com.ifd.scr.licenciafederaldigital.ui.screens.HomeScreen
 import com.ifd.scr.licenciafederaldigital.ui.theme.LicenciaFederalDigitalTheme
-import com.ifd.scr.licenciafederaldigital.util.BiometricHelper
+import mx.sct.licencia.navigation.AppNavHost
 
 //class MainActivity : FragmentActivity() {
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     private lateinit var database: AppDatabase
 
     override fun onCreate(savedInstanceState: Bundle?) {

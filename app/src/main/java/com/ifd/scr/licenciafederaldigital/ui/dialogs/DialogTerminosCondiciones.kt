@@ -32,7 +32,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.window.Dialog
-import com.ifd.scr.licenciafederaldigital.R
+import mx.sct.licencia.R
 
 @Composable
 fun DialogTerminosCondiciones(

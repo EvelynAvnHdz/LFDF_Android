@@ -35,7 +35,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.ifd.scr.licenciafederaldigital.R
+import com.ifd.scr.licenciafederaldigital.ui.dialogs.DialogPIN
+import mx.sct.licencia.R
 import com.ifd.scr.licenciafederaldigital.viewmodel.DataViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -49,6 +50,7 @@ fun SmsVerificationScreen(
     var code by remember { mutableStateOf("") }
     var timeLeft by remember { mutableStateOf(60) }
     var visibility by remember { mutableStateOf(false) }
+    var show_dialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val dataViewModel: DataViewModel = viewModel()
 
@@ -150,16 +152,16 @@ fun SmsVerificationScreen(
                         Text("Reenviar Código")
                     }
                 }
-
-
                 Button(
                     onClick = {
                         if(codigo != null){
                             if(codigo.trim() == code.trim()){
                                 navController.navigate("add_pin")
+                            }else{
+                                //Mostrar dialog, revisar SMS
+                                show_dialog = true
+                                Toast.makeText(context, "Código incorrecto.", Toast.LENGTH_LONG).show()
                             }
-                        }else{
-                            Toast.makeText(context, "Código incorrecto.", Toast.LENGTH_LONG).show()
                         }
                     },
                     enabled = code.length == 4,
@@ -177,7 +179,15 @@ fun SmsVerificationScreen(
 
         }
     }
+
+    if(show_dialog){
+        DialogPIN {
+            show_dialog = false
+        }
+    }
 }
+
+
 @Composable
 fun OtpInputField(
     otpValue: String,

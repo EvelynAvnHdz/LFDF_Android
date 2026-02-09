@@ -23,13 +23,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import androidx.navigation.compose.rememberNavController
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.ifd.scr.licenciafederaldigital.R
+import mx.sct.licencia.R
 import com.ifd.scr.licenciafederaldigital.data.database.AppDatabase
 import com.ifd.scr.licenciafederaldigital.data.database.entity.UserEntity
 import com.ifd.scr.licenciafederaldigital.viewmodel.AddPinViewModelFactory
@@ -60,13 +59,7 @@ fun AddPin(navController: NavController, database: AppDatabase) {
             pin = "1234"
         ))
     }
-
-
-
-
-    Scaffold(
-
-    ) { paddingValues ->
+    Scaffold { paddingValues ->
         Box(modifier = Modifier.fillMaxSize()) {
             Image(
                 painter = painterResource(id = R.drawable.bg_app),

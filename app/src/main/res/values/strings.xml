@@ -33,6 +33,14 @@
     <string name="button_understood">Entendido</string>
     <string name="login_message">Para continuar, escribe el PIN que creaste para proteger tu información.</string>
 
+    <!--Not receive SMS-->
+    <string name="dialog_SMS_error_title">Código no valido.</string>
+    <string name="dialog_SMS_error_message">Revisa el código recibido en tus SMS para confirmarlo.</string>
+
+    <!--Confirm PIN-->
+    <string name="dialog_PIN_error_title">Revisa tu PIN</string>
+    <string name="dialog_PIN_error_message">Parece que el PIN no coincide. Inténtalo de nuevo.</string>
+
 
 
 

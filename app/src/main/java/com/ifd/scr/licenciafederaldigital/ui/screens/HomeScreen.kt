@@ -43,12 +43,12 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
-import com.ifd.scr.licenciafederaldigital.R
 import com.ifd.scr.licenciafederaldigital.ui.dialogs.DialogTerminosCondiciones
 import com.ifd.scr.licenciafederaldigital.util.Constants
 import com.ifd.scr.licenciafederaldigital.util.NetworkUtils
 import com.ifd.scr.licenciafederaldigital.util.UserPrefs
 import com.ifd.scr.licenciafederaldigital.viewmodel.DataViewModel
+import mx.sct.licencia.R
 
 @Composable
 fun HomeScreen(navController: NavController) {

@@ -31,7 +31,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import com.ifd.scr.licenciafederaldigital.R
+import mx.sct.licencia.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -105,7 +105,8 @@ fun ConfirmPin(navController: NavController, confirmPIN: String?) {
                             //Insertamos a BDLocal
                             navController.navigate("expediente_screen")
                         }else{
-                           Toast.makeText(context, "Revise PIN ", Toast.LENGTH_SHORT).show()
+
+                            Toast.makeText(context, "Revise PIN ", Toast.LENGTH_SHORT).show()
                         }
                               },
                     enabled = pinConfirm.length == 4,

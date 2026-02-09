@@ -19,7 +19,7 @@
         android:theme="@style/Theme.LicenciaFederalDigital"
         >
         <activity
-            android:name=".MainActivity"
+            android:name="mx.sct.licencia.MainActivity"
             android:exported="true"
             android:label="@string/app_name"
             android:theme="@style/Theme.LicenciaFederalDigital"

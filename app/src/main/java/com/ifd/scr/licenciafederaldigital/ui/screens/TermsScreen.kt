@@ -1,4 +1,4 @@
-package com.ifd.scr.licenciafederaldigital.ui.screens
+package mx.sct.licencia
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -8,7 +8,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -19,16 +18,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
-import com.ifd.scr.licenciafederaldigital.R
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.util.Base64
+import mx.sct.licencia.R
 import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -161,14 +155,21 @@ fun TerminosScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
+                            modifier = Modifier.fillMaxWidth(),
                             text = localLicense.tipo_licencia ?: "A) PASAJE Y TURISMO",
                             fontSize = 26.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center
                         )
+
+                        Log.e("Empresa", localLicense.empresa.toString())
                         Text(
-                            text = localLicense.empresa ?: "EMPRESA",
+                            modifier = Modifier.fillMaxWidth(),
+                            text = localLicense.empresa ?: "No Disponible",
                             fontSize = 26.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center
+
                         )
                     }
 

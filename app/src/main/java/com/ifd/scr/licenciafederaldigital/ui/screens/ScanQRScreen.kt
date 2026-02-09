@@ -1,4 +1,4 @@
-package com.ifd.scr.licenciafederaldigital.ui.screens
+package mx.sct.licencia
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -36,8 +36,6 @@ import com.google.mlkit.vision.common.InputImage
 import com.ifd.scr.licenciafederaldigital.util.LZString
 import java.util.concurrent.Executors
 import android.util.Base64
-import com.ifd.scr.licenciafederaldigital.util.protocolToLicense
-import java.nio.charset.StandardCharsets
 
 
 @OptIn(ExperimentalGetImage::class)
@@ -51,7 +49,6 @@ fun ScanQR(navController: NavController) {
         ProcessCameraProvider.getInstance(context)
     }
 
-    // ---------- PERMISO CÁMARA ----------
     var hasCameraPermission by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(
@@ -78,10 +75,8 @@ fun ScanQR(navController: NavController) {
         }
     }
 
-    // ---------- CONTROL DE ESCANEO ----------
     var scanned by rememberSaveable { mutableStateOf(false) }
 
-    // ---------- UI ----------
     if (hasCameraPermission) {
 
         Box(
@@ -138,20 +133,29 @@ fun ScanQR(navController: NavController) {
                                                 Log.e("QR 2", "QR vacío o inválido")
                                                 return@addOnSuccessListener
                                             }
-
                                             try {
                                                 val decompressed = LZString.decompressFromUTF16(compressedText)
                                                     ?: throw Exception("Error al descomprimir")
 
                                                 Log.e("QR 3", "Texto descomprimido: $decompressed")
 
-                                                // Paso siguiente (Base64)
                                                 val protocol = String(
-                                                    android.util.Base64.decode(decompressed, android.util.Base64.DEFAULT),
+                                                    Base64.decode(decompressed, Base64.DEFAULT),
                                                     Charsets.UTF_8
                                                 )
 
+                                                //Log.e("DATA INFO 1:",protocolToLicense(protocol).media.toString())
+                                                //Log.e("DATA INFO 2:",protocolToLicense(protocol).observaciones.toString())
+
                                                 Log.e("QR 4", protocol)
+                                                //Guardamos info en data store
+                                                scanned = true
+                                                ContextCompat.getMainExecutor(context).execute {
+                                                    //Navegamos a pantalla detalles.
+                                                    navController.navigate("license_preview/1234" ) {
+                                                        popUpTo("scan_qr") { inclusive = true }
+                                                    }
+                                                }
 
                                             } catch (e: Exception) {
                                                 Log.e("QR 5", "QR no compatible", e)
@@ -246,6 +250,44 @@ fun ScanQR(navController: NavController) {
     }
 }
 
+
+
+fun buildQrPayload(originalText: String): String {
+    // 1. Texto → Base64
+    val base64 = Base64.encodeToString(
+        originalText.toByteArray(Charsets.UTF_8),
+        Base64.NO_WRAP
+    )
+
+    // 2. Base64 → LZ-String UTF16
+    val compressedUtf16 = LZString.compressToUTF16(base64)
+
+    // 3. UTF16 → Base64 seguro para QR
+    return Base64.encodeToString(
+        compressedUtf16.toByteArray(Charsets.UTF_16BE),
+        Base64.NO_WRAP
+    )
+}
+
+fun decodeQrPayload(scannedText: String): String {
+    // 1. Base64 → UTF16
+    val utf16 = String(
+        Base64.decode(scannedText, Base64.NO_WRAP),
+        Charsets.UTF_16BE
+    )
+
+    // 2. LZ-String → Base64 original
+    val base64 = LZString.decompressFromUTF16(utf16)
+        ?: error("Error al descomprimir")
+
+    // 3. Base64 → Texto final
+    return String(
+        Base64.decode(base64, Base64.NO_WRAP),
+        Charsets.UTF_8
+    )
+}
+
+
 @Composable
 fun ScannerOverlay() {
 
@@ -306,8 +348,4 @@ fun ScannerOverlay() {
             textAlign = TextAlign.Center
         )
     }
-}
-fun decodeUtf16(bytes: ByteArray): String {
-    // Usa UTF-16 con detección automática del BOM (Byte Order Mark)
-    return String(bytes, Charsets.UTF_16)
 }

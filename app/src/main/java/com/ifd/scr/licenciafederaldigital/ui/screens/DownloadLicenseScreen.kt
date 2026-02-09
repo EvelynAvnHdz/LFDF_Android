@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
-import com.ifd.scr.licenciafederaldigital.R
+import mx.sct.licencia.R
 import com.ifd.scr.licenciafederaldigital.data.database.AppDatabase
 import com.ifd.scr.licenciafederaldigital.navigation.BottomBar
 import com.ifd.scr.licenciafederaldigital.viewmodel.DataViewModel
@@ -42,38 +42,33 @@ fun PageNav(navController: NavHostController) {
 
     val context = LocalContext.current
     val database: AppDatabase = AppDatabase.getDatabase(context)
-    val dataViewModel: DataViewModel = viewModel()
-    val licenseData by dataViewModel.licenceResult.collectAsState()
 
-    // Agregar LicenseViewModel
+    val dataViewModel: DataViewModel = viewModel()
     val licenseViewModel: LicenseViewModel = viewModel(
         factory = LicenseViewModel.LicenseViewModelFactory(database)
     )
 
-    // Observar datos locales
     val localLicenseWithMedia by licenseViewModel.localLicenseWithMedia.collectAsState()
     val localRemarks by licenseViewModel.localRemarks.collectAsState()
 
     val localLicense = localLicenseWithMedia?.license
     val localMediaList = localLicenseWithMedia?.media
-
-    // Obtener imagen y firma de media
     val imageMedia = localMediaList?.find { it.name == "image" }
-    val firmaMedia = localMediaList?.find { it.name == "firma" }
 
-    // Cargar datos locales
     LaunchedEffect(Unit) {
         licenseViewModel.loadLocalLicense(userId = 1)
         licenseViewModel.loadLocalRemarks(licenseId = 1)
     }
 
-    Log.e("DATA ALL: ", licenseData.toString())
-
     Scaffold(
         bottomBar = { BottomBar(navController) }
     ) { padding ->
 
-        Box(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+        ) {
 
             Image(
                 painter = painterResource(R.drawable.bg_app),
@@ -99,10 +94,9 @@ fun PageNav(navController: NavHostController) {
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(top = padding.calculateTopPadding())
+                    .padding(bottom = 90.dp)
             ) {
 
-                // LOGO
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -119,7 +113,7 @@ fun PageNav(navController: NavHostController) {
                 Spacer(modifier = Modifier.height(24.dp))
 
                 Text(
-                    "Licencia Federal Digital",
+                    text = "Licencia Federal Digital",
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.Center,
                     fontSize = 24.sp,
@@ -136,10 +130,9 @@ fun PageNav(navController: NavHostController) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
 
-                    // Mostrar imagen desde base de datos
                     val imageBase64 = imageMedia?.value
                     val profileImage = remember(imageBase64) {
-                        base64ToImageBitmap(imageBase64)
+                        base64ToImageBitmapEPI(imageBase64)
                     }
 
                     if (profileImage != null) {
@@ -154,7 +147,7 @@ fun PageNav(navController: NavHostController) {
                     } else {
                         Image(
                             painter = painterResource(R.drawable.usuario_dummie),
-                            contentDescription = null,
+                            contentDescription = "Foto del titular",
                             modifier = Modifier
                                 .size(width = 170.dp, height = 220.dp)
                                 .clip(RoundedCornerShape(16.dp)),
@@ -168,40 +161,39 @@ fun PageNav(navController: NavHostController) {
                         modifier = Modifier.weight(1f),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        // Mostrar tipo de licencia desde base de datos
                         Text(
                             text = localLicense?.tipo_licencia ?: "No Disponible",
                             fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp,
-                            textAlign = TextAlign.Center
+                            fontSize = 12.sp
                         )
                         Text(
                             text = localLicense?.tipo_licencia_articulo ?: "No Disponible",
                             fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp,
-                            textAlign = TextAlign.Center
+                            fontSize = 12.sp
                         )
 
                         Spacer(modifier = Modifier.height(16.dp))
 
-                        Text("Tipo Licencia", color = Color(0xFF9D2449))
+                        Text(
+                            text = "Tipo Licencia",
+                            color = Color(0xFF9D2449)
+                        )
                     }
                 }
 
                 Spacer(modifier = Modifier.height(32.dp))
 
-                // Mostrar observaciones/remarks desde base de datos
                 localRemarks?.forEach { remark ->
                     Row(modifier = Modifier.fillMaxWidth()) {
                         Text(
-                            remark.name ?: "",
+                            text = remark.name ?: "",
                             modifier = Modifier.weight(1f),
                             textAlign = TextAlign.Center,
                             fontWeight = FontWeight.Bold,
                             fontSize = 22.sp
                         )
                         Text(
-                            remark.value ?: "",
+                            text = remark.value ?: "",
                             modifier = Modifier.weight(1f),
                             textAlign = TextAlign.Center,
                             fontWeight = FontWeight.Bold,
@@ -217,20 +209,32 @@ fun PageNav(navController: NavHostController) {
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-
                     Text(
-                        localLicense?.fin_vigencia ?: "No disponible",
+                        text = localLicense?.fin_vigencia ?: "No disponible",
                         fontSize = 24.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        "Fecha de último exámen.",
+                        text = "Fecha de último exámen.",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
+            }
 
-                Spacer(modifier = Modifier.height(32.dp))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    modifier = Modifier.padding(8.dp),
+                    text = localLicense?.leyenda ?: "No disponible",
+                    fontSize = 12.sp,
+                    textAlign = TextAlign.Center
+                )
             }
         }
     }

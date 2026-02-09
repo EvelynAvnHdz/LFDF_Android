@@ -7,7 +7,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -18,7 +17,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
-import com.ifd.scr.licenciafederaldigital.R
+import mx.sct.licencia.R
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Base64
@@ -31,7 +30,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ifd.scr.licenciafederaldigital.data.database.AppDatabase
 import com.ifd.scr.licenciafederaldigital.data.database.entity.LicenseEntity
-import com.ifd.scr.licenciafederaldigital.data.database.entity.MediaEntity
 import com.ifd.scr.licenciafederaldigital.data.database.entity.RemarkEntity
 import com.ifd.scr.licenciafederaldigital.data.model.Media
 import com.ifd.scr.licenciafederaldigital.navigation.BottomBar
@@ -68,6 +66,7 @@ fun RailwayLicenseScreen(
     LaunchedEffect(Unit) {
         licenseViewModel.loadLocalLicense(userId = 1)
         val password = UserPrefs.getPassword(context).first()
+        //dataViewModel.getLicense("E41R93", "586133")
         if (password != null) {
             dataViewModel.getLicense(password, expedienteMedico)
         }
@@ -90,8 +89,8 @@ fun RailwayLicenseScreen(
                 expedicion = licenciaInfo.expedicion,
                 antiguedad = licenciaInfo.antiguedad,
                 lugar_tramite = licenciaInfo.lugarTramite,
-                capacidades = "capacidades",
-                empresa = "Empresa",
+                capacidades = licenciaInfo.capacidades,
+                empresa = licenciaInfo.empresa,
                 text_validez = licenciaInfo.textValidez,
                 validez = licenciaInfo.validez,
                 tipo_licencia = licenciaInfo.tipoLicencia,
@@ -167,9 +166,27 @@ fun RailwayLicenseScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularProgressIndicator()
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(64.dp),
+                        color = Color(0xFF9D2449),
+                        strokeWidth = 4.dp
+                    )
                     Spacer(modifier = Modifier.height(16.dp))
-                    Text("Cargando licencia...")
+                    Text(
+                        text = "Cargando tu licencia",
+                        modifier = Modifier
+                            .padding(8.dp)
+                            .fillMaxWidth(),
+                        fontSize = 32.sp,
+                        textAlign = TextAlign.Center
+                    )
+                    Text(
+                        text = "Esto tomara solo un momento.",
+                        modifier = Modifier
+                            .padding(8.dp)
+                            .fillMaxWidth(),
+                        textAlign = TextAlign.Center
+                    )
                 }
             }
         } else {
@@ -268,12 +285,12 @@ fun RailwayLicenseScreen(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
-                                text = "A INT - Por confirmar",
+                                text = "",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 22.sp
                             )
                             Text(
-                                text = "B INT - Por Confirmar",
+                                text = "",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 22.sp
                             )
@@ -310,7 +327,6 @@ fun RailwayLicenseScreen(
 
                     Spacer(Modifier.height(30.dp))
 
-                    // Fechas y Nacionalidad
                     Row(modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.fillMaxWidth().weight(1f)) {
                             Text(

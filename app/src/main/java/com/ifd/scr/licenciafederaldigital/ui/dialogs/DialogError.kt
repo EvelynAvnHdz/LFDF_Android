@@ -27,7 +27,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import com.ifd.scr.licenciafederaldigital.R
+import mx.sct.licencia.R
 
 @Composable
 fun ServerErrorDialog(
