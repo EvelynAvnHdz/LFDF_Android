@@ -1,3 +1,5 @@
+import java.net.URI
+
 pluginManagement {
     repositories {
         google {
@@ -8,7 +10,8 @@ pluginManagement {
             }
         }
         mavenCentral()
-        gradlePluginPortal()
+
+
     }
 }
 dependencyResolutionManagement {

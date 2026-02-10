@@ -62,7 +62,7 @@ dependencies {
     implementation("androidx.camera:camera-camera2:1.2.3")
     implementation("androidx.camera:camera-lifecycle:1.2.3")
     implementation("androidx.camera:camera-view:1.2.3")
-    implementation("com.google.zxing:core:3.5.1")
+    //implementation("com.google.zxing:core:3.5.1")
     implementation("com.google.mlkit:barcode-scanning:17.2.0")
     implementation("androidx.datastore:datastore-preferences:1.2.0")
     implementation("androidx.compose.material:material-icons-extended:1.6.7")
@@ -74,5 +74,9 @@ dependencies {
     ksp(libs.room.compiler)
     implementation("androidx.biometric:biometric:1.2.0-alpha05")
     implementation("androidx.appcompat:appcompat:1.6.1")
+    // ZXing para generar códigos QR
+    implementation("com.google.zxing:core:3.5.3")
+
+
 
 }

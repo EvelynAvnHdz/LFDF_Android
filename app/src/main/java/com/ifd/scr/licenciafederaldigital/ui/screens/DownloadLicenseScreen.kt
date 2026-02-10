@@ -146,7 +146,7 @@ fun PageNav(navController: NavHostController) {
                         )
                     } else {
                         Image(
-                            painter = painterResource(R.drawable.usuario_dummie),
+                            painter = painterResource(R.drawable.image_ic),
                             contentDescription = "Foto del titular",
                             modifier = Modifier
                                 .size(width = 170.dp, height = 220.dp)
@@ -229,12 +229,12 @@ fun PageNav(navController: NavHostController) {
                     .padding(bottom = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(
+                /*Text(
                     modifier = Modifier.padding(8.dp),
                     text = localLicense?.leyenda ?: "No disponible",
                     fontSize = 12.sp,
                     textAlign = TextAlign.Center
-                )
+                )*/
             }
         }
     }

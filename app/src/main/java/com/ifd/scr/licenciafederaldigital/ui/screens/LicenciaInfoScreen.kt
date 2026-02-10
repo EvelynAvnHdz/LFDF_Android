@@ -37,6 +37,7 @@ import com.ifd.scr.licenciafederaldigital.util.UserPrefs
 import com.ifd.scr.licenciafederaldigital.viewmodel.DataViewModel
 import com.ifd.scr.licenciafederaldigital.viewmodel.LicenseViewModel
 import kotlinx.coroutines.flow.first
+import mx.sct.licencia.getProtocol
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,6 +63,16 @@ fun RailwayLicenseScreen(
     val firmaMedia = localMediaList?.find { it.name == "firma" }
 
     val displayLicense = licenseData?.licencia ?: localLicense
+
+    var savedProtocol by remember { mutableStateOf<String?>(null) }
+    if (expedienteMedico.toString() == "-1") {
+        LaunchedEffect(Unit) {
+            savedProtocol = context.getProtocol()
+            Log.e("DataStore", "Protocolo guardado: $savedProtocol")
+        }
+    }
+
+
 
     LaunchedEffect(Unit) {
         licenseViewModel.loadLocalLicense(userId = 1)
@@ -158,268 +169,274 @@ fun RailwayLicenseScreen(
         bottomBar = { BottomBar(navController) }
     ) { padding ->
 
-        if (displayLicense == null && localLicense == null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(64.dp),
-                        color = Color(0xFF9D2449),
-                        strokeWidth = 4.dp
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text(
-                        text = "Cargando tu licencia",
-                        modifier = Modifier
-                            .padding(8.dp)
-                            .fillMaxWidth(),
-                        fontSize = 32.sp,
-                        textAlign = TextAlign.Center
-                    )
-                    Text(
-                        text = "Esto tomara solo un momento.",
-                        modifier = Modifier
-                            .padding(8.dp)
-                            .fillMaxWidth(),
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
-        } else {
-            Box(Modifier.fillMaxSize()) {
-                Image(
-                    painter = painterResource(id = R.drawable.bg_app),
-                    contentDescription = "Background",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-
-                Column(
+        if(expedienteMedico.toString() == "-1"){
+            //Data guardar en data store
+            Log.e("Datos de data store ", expedienteMedico.toString())
+        }else{
+            if (displayLicense == null && localLicense == null) {
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(top = padding.calculateTopPadding())
+                        .padding(padding),
+                    contentAlignment = Alignment.Center
                 ) {
-                    // Header
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(8.dp),
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Image(
-                            painter = painterResource(R.drawable.bg_forms),
-                            contentDescription = "Logo",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.size(height = 60.dp, width = 280.dp)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(64.dp),
+                            color = Color(0xFF9D2449),
+                            strokeWidth = 4.dp
                         )
-                    }
-
-                    Spacer(modifier = Modifier.height(30.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center
-                    ) {
+                        Spacer(modifier = Modifier.height(16.dp))
                         Text(
-                            "Licencia Federal Digital",
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF9D2449)
+                            text = "Cargando tu licencia",
+                            modifier = Modifier
+                                .padding(8.dp)
+                                .fillMaxWidth(),
+                            fontSize = 32.sp,
+                            textAlign = TextAlign.Center
+                        )
+                        Text(
+                            text = "Esto tomara solo un momento.",
+                            modifier = Modifier
+                                .padding(8.dp)
+                                .fillMaxWidth(),
+                            textAlign = TextAlign.Center
                         )
                     }
-
-                    Spacer(modifier = Modifier.height(30.dp))
-                    Spacer(modifier = Modifier.height(30.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-
-                        val imageBase64 = if (licenseData != null) {
-                            licenseData!!.licencia.media.image.base64
-                        } else {
-                            imageMedia?.value
-                        }
-
-                        Log.e("IMAGE", "=== STARTING IMAGE DECODE ===")
-                        Log.e("IMAGE", "Image Base64 is null? ${imageBase64 == null}")
-                        Log.e("IMAGE", "Image Base64 length: ${imageBase64?.length ?: 0}")
-                        Log.e("IMAGE", "Source: ${if (licenseData != null) "API" else "LOCAL DB"}")
-
-                        val profileImage = remember(imageBase64) {
-                            val result = base64ToImageBitmap(imageBase64)
-                            Log.e("IMAGE", "Decode result: ${if (result != null) "SUCCESS" else "FAILED"}")
-                            result
-                        }
-
-                        if (profileImage != null) {
-                            Log.e("IMAGE", "✅ Showing decoded image")
-                            Image(
-                                bitmap = profileImage,
-                                contentDescription = "Foto del titular",
-                                modifier = Modifier
-                                    .size(height = 220.dp, width = 170.dp)
-                                    .padding(start = 22.dp)
-                                    .clip(RoundedCornerShape(16.dp)),
-                                contentScale = ContentScale.Crop
-                            )
-                        } else {
-                            Log.e("IMAGE", "Showing default image - decode failed")
-                            Image(
-                                painter = painterResource(R.drawable.image_ic),
-                                contentDescription = "Foto por defecto",
-                                modifier = Modifier
-                                    .size(height = 220.dp, width = 170.dp)
-                                    .padding(start = 22.dp)
-                                    .clip(RoundedCornerShape(16.dp)),
-                                contentScale = ContentScale.Crop
-                            )
-                        }
-
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(
-                                text = "",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 22.sp
-                            )
-                            Text(
-                                text = "",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 22.sp
-                            )
-                            Spacer(modifier = Modifier.height(20.dp))
-                            Text("Categorías", color = Color(0xFF9D2449))
-                        }
-                    }
+                }
+            } else {
+                Box(Modifier.fillMaxSize()) {
+                    Image(
+                        painter = painterResource(id = R.drawable.bg_app),
+                        contentDescription = "Background",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
 
                     Column(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(top = padding.calculateTopPadding())
                     ) {
-                        Text(
-                            text = if (licenseData != null) {
-                                licenseData!!.licencia.nombre ?: ""
+                        // Header
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(8.dp),
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Image(
+                                painter = painterResource(R.drawable.bg_forms),
+                                contentDescription = "Logo",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.size(height = 60.dp, width = 280.dp)
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(30.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Text(
+                                "Licencia Federal Digital",
+                                fontSize = 24.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF9D2449)
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(30.dp))
+                        Spacer(modifier = Modifier.height(30.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+
+                            val imageBase64 = if (licenseData != null) {
+                                licenseData!!.licencia.media.image.base64
                             } else {
-                                localLicense?.nombre ?: ""
-                            },
-                            fontSize = 26.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = if (licenseData != null) {
-                                "${licenseData!!.licencia.apellidoPaterno ?: ""} ${licenseData!!.licencia.apellidoMaterno ?: ""}"
+                                imageMedia?.value
+                            }
+
+                            Log.e("IMAGE", "=== STARTING IMAGE DECODE ===")
+                            Log.e("IMAGE", "Image Base64 is null? ${imageBase64 == null}")
+                            Log.e("IMAGE", "Image Base64 length: ${imageBase64?.length ?: 0}")
+                            Log.e("IMAGE", "Source: ${if (licenseData != null) "API" else "LOCAL DB"}")
+
+                            val profileImage = remember(imageBase64) {
+                                val result = base64ToImageBitmap(imageBase64)
+                                Log.e("IMAGE", "Decode result: ${if (result != null) "SUCCESS" else "FAILED"}")
+                                result
+                            }
+
+                            if (profileImage != null) {
+                                Log.e("IMAGE", "✅ Showing decoded image")
+                                Image(
+                                    bitmap = profileImage,
+                                    contentDescription = "Foto del titular",
+                                    modifier = Modifier
+                                        .size(height = 220.dp, width = 170.dp)
+                                        .padding(start = 22.dp)
+                                        .clip(RoundedCornerShape(16.dp)),
+                                    contentScale = ContentScale.Crop
+                                )
                             } else {
-                                "${localLicense?.appellido_paterno ?: ""} ${localLicense?.appellido_materno ?: ""}"
-                            },
-                            fontSize = 26.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                                Log.e("IMAGE", "Showing default image - decode failed")
+                                Image(
+                                    painter = painterResource(R.drawable.image_ic),
+                                    contentDescription = "Foto por defecto",
+                                    modifier = Modifier
+                                        .size(height = 220.dp, width = 170.dp)
+                                        .padding(start = 22.dp)
+                                        .clip(RoundedCornerShape(16.dp)),
+                                    contentScale = ContentScale.Crop
+                                )
+                            }
 
-                    Spacer(Modifier.height(30.dp))
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = "",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 22.sp
+                                )
+                                Text(
+                                    text = "",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 22.sp
+                                )
+                                Spacer(modifier = Modifier.height(20.dp))
+                                Text("Categorías", color = Color(0xFF9D2449))
+                            }
+                        }
 
-                    Row(modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
                             Text(
                                 text = if (licenseData != null) {
-                                    licenseData!!.licencia.inicioVigencia ?: "N/A"
+                                    licenseData!!.licencia.nombre ?: ""
                                 } else {
-                                    localLicense?.inicio_vigencia ?: "N/A"
+                                    localLicense?.nombre ?: ""
                                 },
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 22.sp,
-                                color = Color.Black,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.fillMaxWidth().padding(8.dp)
+                                fontSize = 26.sp,
+                                fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Inicio",
-                                color = Color(0xFF9D2449),
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.fillMaxWidth()
+                                text = if (licenseData != null) {
+                                    "${licenseData!!.licencia.apellidoPaterno ?: ""} ${licenseData!!.licencia.apellidoMaterno ?: ""}"
+                                } else {
+                                    "${localLicense?.appellido_paterno ?: ""} ${localLicense?.appellido_materno ?: ""}"
+                                },
+                                fontSize = 26.sp,
+                                fontWeight = FontWeight.Bold
                             )
                         }
 
-                        Column(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                            Text(
-                                text = if (licenseData != null) {
-                                    licenseData!!.licencia.nacionalidad ?: "N/A"
-                                } else {
-                                    localLicense?.nacionalidad ?: "N/A"
-                                },
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 22.sp,
-                                color = Color.Black,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.fillMaxWidth().padding(8.dp)
-                            )
-                            Text(
-                                text = "Nacionalidad",
-                                color = Color(0xFF9D2449),
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.fillMaxWidth()
-                            )
+                        Spacer(Modifier.height(30.dp))
+
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            Column(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                                Text(
+                                    text = if (licenseData != null) {
+                                        licenseData!!.licencia.inicioVigencia ?: "N/A"
+                                    } else {
+                                        localLicense?.inicio_vigencia ?: "N/A"
+                                    },
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 22.sp,
+                                    color = Color.Black,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth().padding(8.dp)
+                                )
+                                Text(
+                                    text = "Inicio",
+                                    color = Color(0xFF9D2449),
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+
+                            Column(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                                Text(
+                                    text = if (licenseData != null) {
+                                        licenseData!!.licencia.nacionalidad ?: "N/A"
+                                    } else {
+                                        localLicense?.nacionalidad ?: "N/A"
+                                    },
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 22.sp,
+                                    color = Color.Black,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth().padding(8.dp)
+                                )
+                                Text(
+                                    text = "Nacionalidad",
+                                    color = Color(0xFF9D2449),
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
                         }
-                    }
 
-                    Spacer(Modifier.height(30.dp))
+                        Spacer(Modifier.height(30.dp))
 
-                    // Vigencia y Expediente
-                    Row(modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                            Text(
-                                text = if (licenseData != null) {
-                                    "${licenseData!!.licencia.inicioVigencia} - ${licenseData!!.licencia.finVigencia}" ?: "N/A"
-                                } else {
-                                    "${localLicense?.inicio_vigencia} - ${localLicense?.fin_vigencia}" ?: "N/A"
-                                },
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 22.sp,
-                                color = Color.Black,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.fillMaxWidth().padding(8.dp)
-                            )
-                            Text(
-                                text = "Vigencia",
-                                color = Color(0xFF9D2449),
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
+                        // Vigencia y Expediente
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            Column(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                                Text(
+                                    text = if (licenseData != null) {
+                                        "${licenseData!!.licencia.inicioVigencia} - ${licenseData!!.licencia.finVigencia}" ?: "N/A"
+                                    } else {
+                                        "${localLicense?.inicio_vigencia} - ${localLicense?.fin_vigencia}" ?: "N/A"
+                                    },
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 22.sp,
+                                    color = Color.Black,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth().padding(8.dp)
+                                )
+                                Text(
+                                    text = "Vigencia",
+                                    color = Color(0xFF9D2449),
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
 
-                        Column(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                            Text(
-                                text = if (licenseData != null) {
-                                    licenseData!!.licencia.numExpedienteMed?.toString() ?: "N/A"
-                                } else {
-                                    localLicense?.num_expediente_med ?: "N/A"
-                                },
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 22.sp,
-                                color = Color.Black,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.fillMaxWidth().padding(8.dp)
-                            )
-                            Text(
-                                text = "Expediente Médico",
-                                color = Color(0xFF9D2449),
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.fillMaxWidth()
-                            )
+                            Column(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                                Text(
+                                    text = if (licenseData != null) {
+                                        licenseData!!.licencia.numExpedienteMed?.toString() ?: "N/A"
+                                    } else {
+                                        localLicense?.num_expediente_med ?: "N/A"
+                                    },
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 22.sp,
+                                    color = Color.Black,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth().padding(8.dp)
+                                )
+                                Text(
+                                    text = "Expediente Médico",
+                                    color = Color(0xFF9D2449),
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
                         }
                     }
                 }
             }
         }
+
     }
 }
 
