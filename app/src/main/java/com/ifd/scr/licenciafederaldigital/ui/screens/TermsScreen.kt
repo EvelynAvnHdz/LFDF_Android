@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.rememberNavController
@@ -39,6 +40,51 @@ fun TerminosScreen(
     navController: NavHostController
 ) {
     val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val screenWidth = configuration.screenWidthDp.dp
+
+    // Configuración responsive
+    val isSmallScreen = screenWidth < 360.dp
+    val isMediumScreen = screenWidth in 360.dp..600.dp
+    val isLargeScreen = screenWidth > 600.dp
+
+    // Tamaños de fuente adaptativos
+    val titleFontSize = when {
+        isSmallScreen -> 20.sp
+        isMediumScreen -> 24.sp
+        else -> 28.sp
+    }
+
+    val subtitleFontSize = when {
+        isSmallScreen -> 18.sp
+        isMediumScreen -> 22.sp
+        else -> 26.sp
+    }
+
+    val dataFontSize = when {
+        isSmallScreen -> 18.sp
+        isMediumScreen -> 22.sp
+        else -> 24.sp
+    }
+
+    val labelFontSize = when {
+        isSmallScreen -> 14.sp
+        isMediumScreen -> 16.sp
+        else -> 18.sp
+    }
+
+    val horizontalPadding = when {
+        isSmallScreen -> 8.dp
+        isMediumScreen -> 12.dp
+        else -> 16.dp
+    }
+
+    val verticalSpacing = when {
+        isSmallScreen -> 16.dp
+        isMediumScreen -> 24.dp
+        else -> 30.dp
+    }
+
     val database: AppDatabase = AppDatabase.getDatabase(context)
 
     val licenseViewModel: LicenseViewModel = viewModel(
@@ -67,14 +113,25 @@ fun TerminosScreen(
                     .padding(padding),
                 contentAlignment = Alignment.Center
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularProgressIndicator()
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(horizontal = horizontalPadding)
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(64.dp),
+                        color = Color(0xFF9D2449),
+                        strokeWidth = 4.dp
+                    )
                     Spacer(modifier = Modifier.height(16.dp))
-                    Text("Cargando licencia...")
+                    Text(
+                        text = "Cargando licencia...",
+                        fontSize = subtitleFontSize,
+                        textAlign = TextAlign.Center
+                    )
                 }
             }
         } else {
-            Box(Modifier.fillMaxSize()){
+            Box(Modifier.fillMaxSize()) {
                 Image(
                     painter = painterResource(id = R.drawable.bg_app),
                     contentDescription = "Background",
@@ -88,231 +145,288 @@ fun TerminosScreen(
                         .background(
                             Brush.verticalGradient(
                                 colors = listOf(
-                                    Color.White.copy(alpha = 2f),
+                                    Color.White.copy(alpha = 0.2f),
                                     Color.Transparent
                                 )
                             )
                         )
                 )
+
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
-                        .padding(top = padding.calculateTopPadding())
+                        .padding(
+                            top = padding.calculateTopPadding(),
+                            bottom = padding.calculateBottomPadding()
+                        )
                 ) {
+                    // Logo header
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = horizontalPadding, vertical = 8.dp),
                         horizontalArrangement = Arrangement.Center
                     ) {
                         Image(
                             painter = painterResource(R.drawable.bg_forms),
                             contentDescription = "Logo",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.size(height = 60.dp, width = 280.dp)
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .fillMaxWidth(0.7f)
+                                .height(60.dp)
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(30.dp))
+                    Spacer(modifier = Modifier.height(verticalSpacing))
 
+                    // Título principal
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = horizontalPadding),
                         horizontalArrangement = Arrangement.Center
                     ) {
                         Text(
                             "Licencia Federal Digital",
-                            fontSize = 24.sp,
+                            fontSize = titleFontSize,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF9D2449)
+                            color = Color(0xFF9D2449),
+                            textAlign = TextAlign.Center
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(30.dp))
+                    Spacer(modifier = Modifier.height(verticalSpacing))
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(
-                                text = localLicense.transporte.toString() ?: "AUTOTRANSPORTE",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 22.sp
-                            )
-                            Spacer(modifier = Modifier.height(20.dp))
-                            Text("Transporte", color = Color(0xFF9D2449))
-                        }
-                    }
-
-                    Spacer(Modifier.height(40.dp))
-
+                    // Transporte
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(8.dp),
+                            .padding(horizontal = horizontalPadding),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        /*Text(
+                            text = localLicense.transporte ?: "AUTOTRANSPORTE",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = subtitleFontSize,
+                            textAlign = TextAlign.Center
+                        )*/
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "Transporte",
+                            color = Color(0xFF9D2449),
+                            fontSize = labelFontSize
+                        )
+                    }
+
+                    Spacer(Modifier.height(if (isSmallScreen) 24.dp else 40.dp))
+
+                    // Tipo de licencia y empresa
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = horizontalPadding),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
                             modifier = Modifier.fillMaxWidth(),
                             text = localLicense.tipo_licencia ?: "A) PASAJE Y TURISMO",
-                            fontSize = 26.sp,
+                            fontSize = when {
+                                isSmallScreen -> 20.sp
+                                isMediumScreen -> 24.sp
+                                else -> 26.sp
+                            },
                             fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center
                         )
 
-                        Log.e("Empresa", localLicense.empresa.toString())
+                        Spacer(modifier = Modifier.height(8.dp))
+
                         Text(
                             modifier = Modifier.fillMaxWidth(),
                             text = localLicense.empresa ?: "No Disponible",
-                            fontSize = 26.sp,
+                            fontSize = when {
+                                isSmallScreen -> 20.sp
+                                isMediumScreen -> 24.sp
+                                else -> 26.sp
+                            },
                             fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center
-
                         )
                     }
 
-                    Spacer(Modifier.height(60.dp))
+                    Spacer(Modifier.height(if (isSmallScreen) 32.dp else 60.dp))
 
+                    // Antigüedad y Expedición
                     Row(
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = horizontalPadding)
                     ) {
                         Column(
-                            modifier = Modifier.fillMaxWidth().weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(horizontal = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
                                 text = localLicense.antiguedad ?: "N/A",
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 22.sp,
+                                fontSize = dataFontSize,
                                 color = Color.Black,
                                 textAlign = TextAlign.Center,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(8.dp)
+                                modifier = Modifier.fillMaxWidth()
                             )
+                            Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = "Antigüedad",
                                 color = Color(0xFF9D2449),
+                                fontSize = labelFontSize,
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
+
                         Column(
-                            modifier = Modifier.fillMaxWidth().weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(horizontal = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
                                 text = localLicense.expedicion ?: "N/A",
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 22.sp,
+                                fontSize = dataFontSize,
                                 color = Color.Black,
                                 textAlign = TextAlign.Center,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(8.dp)
+                                modifier = Modifier.fillMaxWidth()
                             )
+                            Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = "Expedición",
                                 color = Color(0xFF9D2449),
+                                fontSize = labelFontSize,
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
                     }
 
-                    Spacer(Modifier.height(30.dp))
+                    Spacer(Modifier.height(verticalSpacing))
 
+                    // Sección inferior con bordes redondeados
                     Box(
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
                             .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
                     ) {
-                        Column(modifier = Modifier.fillMaxWidth().padding(8.dp)) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = horizontalPadding, vertical = 16.dp)
+                        ) {
+                            // Nacionalidad y RFC
                             Row(
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(
-                                    modifier = Modifier.fillMaxWidth().weight(1f)
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(horizontal = 4.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
                                     Text(
                                         text = localLicense.nacionalidad ?: "N/A",
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 22.sp,
+                                        fontSize = dataFontSize,
                                         color = Color.Black,
                                         textAlign = TextAlign.Center,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(8.dp)
+                                        modifier = Modifier.fillMaxWidth()
                                     )
+                                    Spacer(modifier = Modifier.height(4.dp))
                                     Text(
                                         text = "Nacionalidad",
                                         color = Color(0xFF9D2449),
+                                        fontSize = labelFontSize,
                                         textAlign = TextAlign.Center,
                                         modifier = Modifier.fillMaxWidth()
                                     )
                                 }
+
                                 Column(
-                                    modifier = Modifier.fillMaxWidth().weight(1f)
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(horizontal = 4.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
                                     Text(
                                         text = localLicense.rfc ?: "N/A",
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 22.sp,
+                                        fontSize = dataFontSize,
                                         color = Color.Black,
                                         textAlign = TextAlign.Center,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(8.dp)
+                                        modifier = Modifier.fillMaxWidth()
                                     )
+                                    Spacer(modifier = Modifier.height(4.dp))
                                     Text(
                                         text = "RFC",
                                         color = Color(0xFF9D2449),
+                                        fontSize = labelFontSize,
                                         textAlign = TextAlign.Center,
                                         modifier = Modifier.fillMaxWidth()
                                     )
                                 }
                             }
 
-                            Spacer(Modifier.height(30.dp))
+                            Spacer(Modifier.height(verticalSpacing))
 
+                            // Expediente Médico y No. de Licencia
                             Row(
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(
-                                    modifier = Modifier.fillMaxWidth().weight(1f)
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(horizontal = 4.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
                                     Text(
                                         text = localLicense.num_expediente_med ?: "N/A",
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 22.sp,
+                                        fontSize = dataFontSize,
                                         color = Color.Black,
                                         textAlign = TextAlign.Center,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(8.dp)
+                                        modifier = Modifier.fillMaxWidth()
                                     )
+                                    Spacer(modifier = Modifier.height(4.dp))
                                     Text(
                                         text = "Expediente Médico",
                                         color = Color(0xFF9D2449),
+                                        fontSize = labelFontSize,
                                         textAlign = TextAlign.Center,
                                         modifier = Modifier.fillMaxWidth()
                                     )
                                 }
+
                                 Column(
-                                    modifier = Modifier.fillMaxWidth().weight(1f)
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(horizontal = 4.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
                                     Text(
                                         text = localLicense.num_licencia ?: "N/A",
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 22.sp,
+                                        fontSize = dataFontSize,
                                         color = Color.Black,
                                         textAlign = TextAlign.Center,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(8.dp)
+                                        modifier = Modifier.fillMaxWidth()
                                     )
+                                    Spacer(modifier = Modifier.height(4.dp))
                                     Text(
                                         text = "No. de Licencia",
                                         color = Color(0xFF9D2449),
+                                        fontSize = labelFontSize,
                                         textAlign = TextAlign.Center,
                                         modifier = Modifier.fillMaxWidth()
                                     )
@@ -320,10 +434,11 @@ fun TerminosScreen(
                             }
                         }
                     }
+
+                    Spacer(modifier = Modifier.height(16.dp))
                 }
             }
         }
-        Spacer(modifier = Modifier.height(16.dp))
     }
 }
 

@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -41,6 +42,57 @@ import com.ifd.scr.licenciafederaldigital.viewmodel.LicenseViewModel
 fun PageNav(navController: NavHostController) {
 
     val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val screenWidth = configuration.screenWidthDp.dp
+
+    // Configuración responsive
+    val isSmallScreen = screenWidth < 360.dp
+    val isMediumScreen = screenWidth in 360.dp..600.dp
+    val isLargeScreen = screenWidth > 600.dp
+
+    // Tamaños de fuente adaptativos
+    val titleFontSize = when {
+        isSmallScreen -> 20.sp
+        isMediumScreen -> 24.sp
+        else -> 28.sp
+    }
+
+    val typeFontSize = when {
+        isSmallScreen -> 10.sp
+        isMediumScreen -> 12.sp
+        else -> 14.sp
+    }
+
+    val remarkFontSize = when {
+        isSmallScreen -> 18.sp
+        isMediumScreen -> 22.sp
+        else -> 24.sp
+    }
+
+    val dateFontSize = when {
+        isSmallScreen -> 20.sp
+        isMediumScreen -> 24.sp
+        else -> 26.sp
+    }
+
+    val labelFontSize = when {
+        isSmallScreen -> 10.sp
+        isMediumScreen -> 12.sp
+        else -> 14.sp
+    }
+
+    val horizontalPadding = when {
+        isSmallScreen -> 12.dp
+        isMediumScreen -> 16.dp
+        else -> 20.dp
+    }
+
+    val verticalSpacing = when {
+        isSmallScreen -> 16.dp
+        isMediumScreen -> 24.dp
+        else -> 32.dp
+    }
+
     val database: AppDatabase = AppDatabase.getDatabase(context)
 
     val dataViewModel: DataViewModel = viewModel()
@@ -94,145 +146,215 @@ fun PageNav(navController: NavHostController) {
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(bottom = 90.dp)
+                    .padding(
+                        bottom = if (isSmallScreen) 80.dp else 90.dp
+                    )
             ) {
 
+                // Logo header
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(8.dp),
+                        .padding(horizontal = horizontalPadding, vertical = 8.dp),
                     horizontalArrangement = Arrangement.Center
                 ) {
                     Image(
                         painter = painterResource(R.drawable.bg_forms),
                         contentDescription = null,
-                        modifier = Modifier.size(width = 280.dp, height = 60.dp)
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxWidth(0.7f)
+                            .height(60.dp)
                     )
                 }
 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(if (isSmallScreen) 16.dp else 24.dp))
 
+                // Título principal
                 Text(
                     text = "Licencia Federal Digital",
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = horizontalPadding),
                     textAlign = TextAlign.Center,
-                    fontSize = 24.sp,
+                    fontSize = titleFontSize,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF9D2449)
                 )
 
-                Spacer(modifier = Modifier.height(32.dp))
+                Spacer(modifier = Modifier.height(verticalSpacing))
 
+                // Sección de foto y tipo de licencia
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
+                        .padding(horizontal = horizontalPadding),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
 
-                    val imageBase64 = imageMedia?.value
-                    val profileImage = remember(imageBase64) {
-                        base64ToImageBitmapEPI(imageBase64)
+                    // Foto del titular
+                    Box(
+                        modifier = Modifier
+                            .weight(0.45f)
+                            .padding(end = 8.dp)
+                    ) {
+                        val imageBase64 = imageMedia?.value
+                        val profileImage = remember(imageBase64) {
+                            base64ToImageBitmapEPI(imageBase64)
+                        }
+
+                        if (profileImage != null) {
+                            Image(
+                                bitmap = profileImage,
+                                contentDescription = "Foto del titular",
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .aspectRatio(0.75f)
+                                    .clip(RoundedCornerShape(16.dp)),
+                                contentScale = ContentScale.Crop
+                            )
+                        } else {
+                            Image(
+                                painter = painterResource(R.drawable.image_ic),
+                                contentDescription = "Foto del titular",
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .aspectRatio(0.75f)
+                                    .clip(RoundedCornerShape(16.dp)),
+                                contentScale = ContentScale.Crop
+                            )
+                        }
                     }
 
-                    if (profileImage != null) {
-                        Image(
-                            bitmap = profileImage,
-                            contentDescription = "Foto del titular",
-                            modifier = Modifier
-                                .size(width = 170.dp, height = 220.dp)
-                                .clip(RoundedCornerShape(16.dp)),
-                            contentScale = ContentScale.Crop
-                        )
-                    } else {
-                        Image(
-                            painter = painterResource(R.drawable.image_ic),
-                            contentDescription = "Foto del titular",
-                            modifier = Modifier
-                                .size(width = 170.dp, height = 220.dp)
-                                .clip(RoundedCornerShape(16.dp)),
-                            contentScale = ContentScale.Crop
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(16.dp))
-
+                    // Tipo de licencia
                     Column(
-                        modifier = Modifier.weight(1f),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        modifier = Modifier
+                            .weight(0.55f)
+                            .padding(start = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
                     ) {
                         Text(
                             text = localLicense?.tipo_licencia ?: "No Disponible",
                             fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp
+                            fontSize = typeFontSize,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
                         )
+
+                        Spacer(modifier = Modifier.height(4.dp))
+
                         Text(
                             text = localLicense?.tipo_licencia_articulo ?: "No Disponible",
                             fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp
+                            fontSize = typeFontSize,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
                         )
 
-                        Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
 
                         Text(
                             text = "Tipo Licencia",
-                            color = Color(0xFF9D2449)
+                            color = Color(0xFF9D2449),
+                            fontSize = labelFontSize,
+                            textAlign = TextAlign.Center
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(32.dp))
+                Spacer(modifier = Modifier.height(verticalSpacing))
 
-                localRemarks?.forEach { remark ->
-                    Row(modifier = Modifier.fillMaxWidth()) {
-                        Text(
-                            text = remark.name ?: "",
-                            modifier = Modifier.weight(1f),
-                            textAlign = TextAlign.Center,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 22.sp
-                        )
-                        Text(
-                            text = remark.value ?: "",
-                            modifier = Modifier.weight(1f),
-                            textAlign = TextAlign.Center,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 22.sp
-                        )
+                // Observaciones/Remarks
+                if (!localRemarks.isNullOrEmpty()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = horizontalPadding)
+                    ) {
+                        localRemarks?.forEach { remark ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceEvenly
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(horizontal = 4.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text(
+                                        text = remark.name ?: "",
+                                        textAlign = TextAlign.Center,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = remarkFontSize,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(horizontal = 4.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text(
+                                        text = remark.value ?: "",
+                                        textAlign = TextAlign.Center,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = remarkFontSize,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(if (isSmallScreen) 16.dp else 24.dp))
+                        }
                     }
-                    Spacer(modifier = Modifier.height(24.dp))
                 }
 
-                Spacer(modifier = Modifier.height(78.dp))
+                Spacer(modifier = Modifier.height(if (isSmallScreen) 40.dp else 78.dp))
 
+                // Fecha de último examen
                 Column(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = horizontalPadding),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
                         text = localLicense?.fin_vigencia ?: "No disponible",
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold
+                        fontSize = dateFontSize,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
                     )
+                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Fecha de último exámen.",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
+                        text = "Fecha de último examen.",
+                        fontSize = labelFontSize,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
                     )
                 }
+
+                Spacer(modifier = Modifier.height(16.dp))
             }
 
+            // Leyenda en la parte inferior (si la necesitas)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 8.dp),
+                    .padding(
+                        bottom = if (isSmallScreen) 8.dp else 16.dp,
+                        start = horizontalPadding,
+                        end = horizontalPadding
+                    ),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 /*Text(
                     modifier = Modifier.padding(8.dp),
                     text = localLicense?.leyenda ?: "No disponible",
-                    fontSize = 12.sp,
+                    fontSize = labelFontSize,
                     textAlign = TextAlign.Center
                 )*/
             }

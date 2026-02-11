@@ -40,7 +40,6 @@ fun AppNavHost(
             LoginPin(navController)
         }
 
-
         //Pantalla 1
         composable("home") {
             HomeScreen(navController)
@@ -136,7 +135,7 @@ fun AppNavHost(
         }
 
         composable("create_qr") {
-            QRCodeView(navController, "138993")
+            QRCodeView(navController)
         }
         composable("terminos_screen") {
             TerminosScreen(navController)

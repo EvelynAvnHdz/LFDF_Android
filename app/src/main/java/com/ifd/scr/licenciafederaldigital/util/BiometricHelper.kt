@@ -7,10 +7,7 @@ import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 
-
 class BiometricHelper(private val activity: FragmentActivity) {
-
-
     fun Context.findActivity(): FragmentActivity? {
         var currentContext = this
         while (currentContext is ContextWrapper) {

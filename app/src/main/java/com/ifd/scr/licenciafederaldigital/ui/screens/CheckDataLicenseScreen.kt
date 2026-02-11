@@ -54,6 +54,7 @@ import mx.sct.licencia.R
 import com.ifd.scr.licenciafederaldigital.ui.dialogs.ServerErrorDialog
 import com.ifd.scr.licenciafederaldigital.util.UserPrefs
 import com.ifd.scr.licenciafederaldigital.viewmodel.DataViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
@@ -68,22 +69,27 @@ fun DownloadLicense(
     var passwordVisible by remember { mutableStateOf(false) }
     val isCurpValid = curp.length == 18
     val isPhoneValid = telefono.length == 10
-
     val scope = rememberCoroutineScope()
-
     var showServerErrorDialog by remember { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(false) }
     var showCurpError by remember { mutableStateOf(false) }
     var showPhoneError by remember { mutableStateOf(false) }
     var showPasswordError by remember { mutableStateOf(false) }
-
-
     val formsResult by dataViewModel.formsResult.collectAsState()
+    val error by dataViewModel.error.collectAsState()
 
+    // Observar el resultado del formulario
     LaunchedEffect(formsResult) {
         formsResult?.let { result ->
+            // Pequeño delay para asegurar que el loading se vea
+            delay(500)
             isLoading = false
+
             if (result.send_sms == "Envio Correcto") {
+                // Guardar datos
+                UserPrefs.setPhone(context, telefono)
+                UserPrefs.setEmail(context, result.correo)
+
                 navController.navigate(
                     "pin_screen/${result.codigo}/$curp/$telefono/$password"
                 )
@@ -93,47 +99,49 @@ fun DownloadLicense(
         }
     }
 
-    val error by dataViewModel.error.collectAsState()
-
+    // Observar errores del servidor
     LaunchedEffect(error) {
-        if (error.isNotEmpty() && error.contains("timed")) {
+        if (error.isNotEmpty()) {
+            delay(300)
             isLoading = false
-            showServerErrorDialog = true
-        }else{
-            isLoading = false
+
+            if (error.contains("timed")) {
+                showServerErrorDialog = true
+            } else {
+                Toast.makeText(context, "Error: $error", Toast.LENGTH_LONG).show()
+            }
         }
     }
 
-    LaunchedEffect(formsResult) {
+    // Observar errores de validación
+    LaunchedEffect(Unit) {
         dataViewModel.validationErrors.collect { errors ->
             if (errors.isNotEmpty()) {
+                delay(300)
                 isLoading = false
-                Log.e("ERRORS1", errors.toString())
-                Log.e("ERRORS2", dataViewModel.error.value.toString())
+
                 errors.forEach { (field, message) ->
-                    Log.e("Field", field.toString())
-                    Log.e("Message", message.toString())
+                    Log.e("ValidationError", "Field: $field, Message: $message")
+
                     when (field) {
                         "curp" -> {
-
-                            Log.e("ERROR CURP", message)
+                            showCurpError = true
                             Toast.makeText(context, message, Toast.LENGTH_LONG).show()
                         }
                         "telefono" -> {
-                            Log.e("ERROR TELEFONO", message)
+                            showPhoneError = true
                             Toast.makeText(context, message, Toast.LENGTH_LONG).show()
                         }
                         "contrasena" -> {
-                            Log.e("ERROR CONTRASENA", message)
+                            showPasswordError = true
                             Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-                        }else->{
-                        Log.e("ERROR", "Error al enviar los datos ${dataViewModel.error.value}")
-                        showServerErrorDialog = true
-                    }
+                        }
+                        else -> {
+                            Log.e("ERROR", "Error desconocido: $message")
+                            showServerErrorDialog = true
+                        }
                     }
                 }
-            }else{
-                Log.e("ERROR", "Error al enviar los datos ${dataViewModel.error.value}")
             }
         }
     }
@@ -171,18 +179,27 @@ fun DownloadLicense(
                                 Toast.makeText(context, "Por favor ingrese su contraseña", Toast.LENGTH_SHORT).show()
                             }
                             else -> {
-                                // Todos los campos son válidos
+                                // Activar loading ANTES de hacer la petición
                                 isLoading = true
+
                                 scope.launch {
-                                    UserPrefs.setPassword(context, password)
-                                }
-                                dataViewModel.dataForms(curp, telefono, password)
-                                Log.e("VALIDAR DATA: ", dataViewModel.formsResult.value.toString())
-                                if(dataViewModel.formsResult.value != null){
-                                    if(dataViewModel.formsResult.value?.send_sms == "Envio Correcto"){
-                                        navController.navigate("pin_screen/${dataViewModel.formsResult.value?.codigo}/$curp/$telefono/$password")
-                                    }else{
-                                        Toast.makeText(context, "${dataViewModel.formsResult.value}", Toast.LENGTH_SHORT).show()
+                                    try {
+                                        // Guardar password
+                                        UserPrefs.setPassword(context, password)
+
+                                        // Hacer la petición
+                                        dataViewModel.dataForms(curp, telefono, password)
+
+                                        // El isLoading = false se maneja en los LaunchedEffect
+
+                                    } catch (e: Exception) {
+                                        Log.e("ERROR", "Exception: ${e.message}")
+                                        isLoading = false
+                                        Toast.makeText(
+                                            context,
+                                            "Error inesperado: ${e.message}",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
                                     }
                                 }
                             }
@@ -194,21 +211,19 @@ fun DownloadLicense(
                         .padding(start = 8.dp, end = 8.dp, bottom = 32.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color(0xFF9D2449),
-                        contentColor = Color.White)
-
+                        contentColor = Color.White
+                    )
                 ) {
                     Text("Validar")
                 }
             },
             modifier = Modifier.background(Color(0xFF9D2449))
-
         ) { paddingValues ->
-            Box(modifier = Modifier.fillMaxSize()){
+            Box(modifier = Modifier.fillMaxSize()) {
                 Image(
                     painter = painterResource(id = R.drawable.bg_app),
                     contentDescription = "Background",
-                    modifier = Modifier
-                        .fillMaxSize(),
+                    modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop,
                     alpha = 0.7F
                 )
@@ -240,7 +255,6 @@ fun DownloadLicense(
                         fontSize = 24.sp,
                         color = Color(0xFF9D2449)
                     )
-
 
                     OutlinedTextField(
                         value = curp,
@@ -280,8 +294,6 @@ fun DownloadLicense(
                             .padding(start = 4.dp, end = 4.dp)
                     )
 
-
-
                     OutlinedTextField(
                         value = telefono,
                         onValueChange = {
@@ -315,19 +327,15 @@ fun DownloadLicense(
                             unfocusedContainerColor = Color.White,
                             disabledContainerColor = Color.White,
                             errorContainerColor = Color.White,
-
                             focusedBorderColor = Color(0xFF9D2449),
                             unfocusedBorderColor = Color.LightGray,
                             errorBorderColor = Color.Red,
-
                             cursorColor = Color(0xFF9D2449)
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(start = 4.dp, end = 4.dp)
                     )
-
-
 
                     OutlinedTextField(
                         value = password,
@@ -387,6 +395,7 @@ fun DownloadLicense(
             }
         }
 
+        // Loading overlay
         if (isLoading) {
             Box(
                 modifier = Modifier
@@ -402,6 +411,7 @@ fun DownloadLicense(
             }
         }
 
+        // Error dialog
         if (showServerErrorDialog) {
             ServerErrorDialog(
                 onDismiss = { showServerErrorDialog = false }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
@@ -17,6 +18,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -26,8 +28,13 @@ import androidx.navigation.NavController
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.TextUnit
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.compose.rememberNavController
 import mx.sct.licencia.R
 import com.ifd.scr.licenciafederaldigital.data.database.AppDatabase
 import com.ifd.scr.licenciafederaldigital.data.database.entity.UserEntity
@@ -38,34 +45,33 @@ import kotlin.String
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddPin(navController: NavController, database: AppDatabase) {
-
     var pin by remember { mutableStateOf("") }
     val focusRequester = remember { FocusRequester() }
+    val configuration = LocalConfiguration.current
+    val screenWidth = configuration.screenWidthDp.dp
 
-    var viewModel: PinViewModel = viewModel(
-        factory = AddPinViewModelFactory(database)
-    )
+    // Configuración responsive
+    val isSmallScreen = screenWidth < 360.dp
+    val isMediumScreen = screenWidth in 360.dp..600.dp
 
-    LaunchedEffect(Unit) {
-        viewModel.insertInitialUser(
-            UserEntity(
-            name = "LUIS",
-            lastName1 = "AGUILAR SANDOVAL",
-            lastName2 =  "U T I C PRUEBAS",
-            curp = "AUSL020130MMCNLT04",
-            phone = "2482671184",
-            email =  "kevin@email.com",
-            password = "12345678",
-            pin = "1234"
-        ))
+    val titleFontSize = when {
+        isSmallScreen -> 24.sp
+        isMediumScreen -> 28.sp
+        else -> 32.sp
     }
+
+    val horizontalPadding = when {
+        isSmallScreen -> 16.dp
+        isMediumScreen -> 24.dp
+        else -> 32.dp
+    }
+
     Scaffold { paddingValues ->
         Box(modifier = Modifier.fillMaxSize()) {
             Image(
                 painter = painterResource(id = R.drawable.bg_app),
                 contentDescription = "Background",
-                modifier = Modifier
-                    .fillMaxSize(),
+                modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
                 alpha = 0.7F
             )
@@ -81,24 +87,34 @@ fun AddPin(navController: NavController, database: AppDatabase) {
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(top = paddingValues.calculateTopPadding() + 80.dp)
-                    .padding(horizontal = 24.dp),
+                    .padding(horizontal = horizontalPadding),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
 
                 Spacer(modifier = Modifier.height(40.dp))
 
-                Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(64.dp))
+                Icon(
+                    Icons.Default.Lock,
+                    contentDescription = null,
+                    modifier = Modifier.size(if (isSmallScreen) 56.dp else 64.dp)
+                )
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                Text("Asignar PIN", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Color(0xFF9D2449))
+                Text(
+                    "Asignar PIN",
+                    fontSize = titleFontSize,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF9D2449)
+                )
 
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Text(
                     text = "Crea un PIN de 4 dígitos para proteger tu licencia digital.",
                     textAlign = TextAlign.Center,
-                    color = Color.Gray
+                    color = Color.Gray,
+                    fontSize = if (isSmallScreen) 14.sp else 16.sp
                 )
 
                 Spacer(modifier = Modifier.height(48.dp))
@@ -118,7 +134,7 @@ fun AddPin(navController: NavController, database: AppDatabase) {
                 Button(
                     onClick = {
                         navController.navigate("confirm_pin/$pin")
-                              },
+                    },
                     enabled = pin.length == 4,
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(
@@ -133,6 +149,7 @@ fun AddPin(navController: NavController, database: AppDatabase) {
             }
         }
     }
+
     LaunchedEffect(Unit) {
         focusRequester.requestFocus()
     }
@@ -144,12 +161,36 @@ fun OtpInputField(
     onOtpChange: (String) -> Unit,
     focusRequester: FocusRequester
 ) {
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val configuration = LocalConfiguration.current
+    val screenWidth = configuration.screenWidthDp.dp
+
+    // Calcular tamaño de las cajas según el ancho de pantalla
+    val boxSize = when {
+        screenWidth < 360.dp -> 60.dp  // Pantallas pequeñas
+        screenWidth < 400.dp -> 68.dp  // Pantallas medianas pequeñas
+        screenWidth < 600.dp -> 72.dp  // Pantallas medianas
+        else -> 80.dp                   // Pantallas grandes/tablets
+    }
+
+    val spacing = when {
+        screenWidth < 360.dp -> 8.dp
+        screenWidth < 400.dp -> 10.dp
+        else -> 12.dp
+    }
+
+    val fontSize = when {
+        screenWidth < 360.dp -> 28.sp
+        screenWidth < 400.dp -> 30.sp
+        else -> 32.sp
+    }
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .clickable {
                 focusRequester.requestFocus()
+                keyboardController?.show()
             },
         contentAlignment = Alignment.Center
     ) {
@@ -160,9 +201,15 @@ fun OtpInputField(
             modifier = Modifier
                 .fillMaxWidth()
                 .focusRequester(focusRequester)
-                .alpha(0f), 
+                .alpha(0f),
             keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Number
+                keyboardType = KeyboardType.Number,
+                imeAction = ImeAction.Done
+            ),
+            keyboardActions = KeyboardActions(
+                onDone = {
+                    keyboardController?.hide()
+                }
             ),
             singleLine = true,
             colors = TextFieldDefaults.colors(
@@ -175,28 +222,31 @@ fun OtpInputField(
         )
 
         Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.fillMaxWidth(0.9f),
+            horizontalArrangement = Arrangement.spacedBy(spacing, Alignment.CenterHorizontally)
         ) {
             repeat(4) { index ->
                 OtpDigitBox(
                     digit = otpValue.getOrNull(index)?.toString() ?: "",
-                    isFocused = index == otpValue.length
+                    isFocused = index == otpValue.length,
+                    boxSize = boxSize,
+                    fontSize = fontSize
                 )
             }
         }
     }
 }
 
-
-
 @Composable
 fun OtpDigitBox(
     digit: String,
-    isFocused: Boolean
+    isFocused: Boolean,
+    boxSize: androidx.compose.ui.unit.Dp = 72.dp,
+    fontSize: TextUnit = 32.sp
 ) {
     Box(
         modifier = Modifier
-            .size(72.dp)
+            .size(boxSize)
             .clip(RoundedCornerShape(16.dp))
             .background(Color.White)
             .border(
@@ -208,7 +258,7 @@ fun OtpDigitBox(
     ) {
         Text(
             text = digit,
-            fontSize = 32.sp,
+            fontSize = fontSize,
             fontWeight = FontWeight.Bold
         )
     }
@@ -217,5 +267,5 @@ fun OtpDigitBox(
 @Preview(showBackground = true)
 @Composable
 fun AddPinPreview() {
-
+    AddPin(navController = rememberNavController(), database = AppDatabase.getDatabase(LocalContext.current))
 }

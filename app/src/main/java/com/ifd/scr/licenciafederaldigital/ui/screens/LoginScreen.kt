@@ -64,13 +64,8 @@ fun LoginPin(navController: NavController) {
     fun showBiometricPrompt(onSuccess: () -> Unit) {
         if (activity == null) {
             Toast.makeText(context, "Error: No se puede acceder a la actividad", Toast.LENGTH_SHORT).show()
-            Log.e("BIOMETRIC_ERROR", "Activity is null")
-            Log.e("BIOMETRIC_ERROR", "Context class: ${context.javaClass.name}")
             return
         }
-
-        Log.e("BIOMETRIC_PROMPT", "Activity encontrada: ${activity::class.simpleName}")
-
         val executor = ContextCompat.getMainExecutor(context)
         val biometricPrompt = BiometricPrompt(
             activity,
@@ -78,7 +73,6 @@ fun LoginPin(navController: NavController) {
             object : BiometricPrompt.AuthenticationCallback() {
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                     super.onAuthenticationError(errorCode, errString)
-                    Log.e("BIOMETRIC_ERROR", "Error: $errorCode - $errString")
 
                     if (errorCode == BiometricPrompt.ERROR_USER_CANCELED ||
                         errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON) {
@@ -121,12 +115,7 @@ fun LoginPin(navController: NavController) {
             BiometricManager.Authenticators.BIOMETRIC_STRONG or
                     BiometricManager.Authenticators.BIOMETRIC_WEAK
         )
-
-        Log.e("BIOMETRIC_CHECK", "Result: $result")
         biometricAvailable = result == BiometricManager.BIOMETRIC_SUCCESS
-
-        Log.e("CONTEXT_TYPE", "Context: ${context.javaClass.name}")
-        Log.e("ACTIVITY_TYPE", "Activity: ${activity?.javaClass?.name ?: "NULL"}")
 
         if (biometricAvailable && !biometricPromptShown && activity != null) {
             biometricPromptShown = true
@@ -208,7 +197,6 @@ fun LoginPin(navController: NavController) {
 
                     Spacer(modifier = Modifier.height(24.dp))
 
-                    // Botón de autenticación biométrica (para intentar de nuevo)
                     if (biometricAvailable) {
                         OutlinedButton(
                             onClick = {

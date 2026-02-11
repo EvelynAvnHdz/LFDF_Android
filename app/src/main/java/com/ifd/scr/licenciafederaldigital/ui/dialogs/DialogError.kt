@@ -1,7 +1,5 @@
 package com.ifd.scr.licenciafederaldigital.ui.dialogs
 
-import androidx.annotation.ColorRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth

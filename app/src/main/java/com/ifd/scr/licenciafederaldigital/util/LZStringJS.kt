@@ -1,10 +1,4 @@
 package com.ifd.scr.licenciafederaldigital.util
-
-
-/**
- * LZString compatible 100% con la librería JavaScript original (lz-string.js)
- * Genera QRs idénticos a los de Ionic/TypeScript
- */
 object LZStringJS {
 
     fun compressToUTF16(input: String?): String {

@@ -24,11 +24,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -48,12 +46,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import java.util.concurrent.Executors
-import java.util.*
 
-
-/* ========================================================= */
-/* ===================== DATASTORE EXTENSIONS ============= */
-/* ========================================================= */
 val Context.dataStore by preferencesDataStore(name = "my_datastore")
 val QR_PROTOCOL_KEY = stringPreferencesKey("qr_protocol")
 
@@ -68,9 +61,6 @@ suspend fun Context.getProtocol(): String? {
     return preferences[QR_PROTOCOL_KEY]
 }
 
-/* ========================================================= */
-/* ===================== FUNCIONES AUX ==================== */
-/* ========================================================= */
 fun fragmentQrData(data: String, chunkSize: Int = 800): List<String> {
     val chunks = mutableListOf<String>()
     var index = 0
@@ -115,9 +105,6 @@ fun generateDenseQrCode(
     return bitmap
 }
 
-/* ========================================================= */
-/* ===================== SCAN QR COMPOSABLE ============== */
-/* ========================================================= */
 @OptIn(ExperimentalGetImage::class)
 @Composable
 fun ScanQR(navController: NavController, qrDataString: String? = null) {
@@ -239,34 +226,26 @@ fun ScanQR(navController: NavController, qrDataString: String? = null) {
     }
 }
 
-/* ========================================================= */
-/* ==================== OVERLAY ESCANEO =================== */
-/* ========================================================= */
 @Composable
 fun ScannerOverlay() {
     Box(modifier = Modifier.fillMaxSize()) {
-
         Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)))
-
         val frameSize = 300.dp
         Box(
             modifier = Modifier.size(frameSize).align(Alignment.Center).border(
                 3.dp, Color.White.copy(alpha = 0.7f), RoundedCornerShape(12.dp)
             )
         )
-
         val infiniteTransition = rememberInfiniteTransition(label = "scanner")
         val yOffset by infiniteTransition.animateFloat(
             initialValue = 0f, targetValue = 1f,
             animationSpec = infiniteRepeatable(animation = tween(1400, easing = LinearEasing), repeatMode = RepeatMode.Reverse),
             label = "scanLine"
         )
-
         Canvas(modifier = Modifier.size(frameSize).align(Alignment.Center)) {
             val y = size.height * yOffset
             drawLine(color = Color.Red, start = Offset(0f, y), end = Offset(size.width, y), strokeWidth = 4.dp.toPx())
         }
-
         Text(
             text = "Mantenga el QR enfocado y bien iluminado",
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 40.dp).fillMaxWidth(),

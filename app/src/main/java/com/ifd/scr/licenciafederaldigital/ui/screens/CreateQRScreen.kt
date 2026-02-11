@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import android.util.Base64
 import android.util.Log
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -42,14 +41,9 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/* ========================================================= */
-/* ======================= COMPOSABLE ORIGINAL ============= */
-/* ========================================================= */
-
 @Composable
 fun QRCodeView(
     navController: NavHostController,
-    expediente: String
 ) {
 
     val context = LocalContext.current
@@ -107,21 +101,12 @@ fun QRCodeView(
 
                 val license = localLicenseWithMedia!!.license
 
-                /* ========================================================= */
-                /* ============ GENERACIÓN CORRECTA DEL QR ================= */
-                /* ========================================================= */
-
-                // 1️⃣ Protocolo plano con pipes (|) EXACTO a Ionic
                 val protocol = generateQRDataPipeFormat(license)
-
-                // 2️⃣ Base64 + LZString UTF-16 (COMPATIBLE CON IONIC)
                 val qrPayload = compressQRData(protocol)
 
-                // 3️⃣ Logs de verificación
                 Log.d("QR_DEBUG", "PROTOCOLO PLANO:\n$protocol")
                 Log.d("QR_DEBUG", "QR PAYLOAD:\n$qrPayload")
 
-                // 4️⃣ Bitmap QR
                 val qrBitmap = createQRBitmap(qrPayload)
 
                 Column(
@@ -184,10 +169,6 @@ fun QRCodeView(
         }
     }
 }
-
-/* ========================================================= */
-/* =============== NUEVO: GENERADOR DE QR ================== */
-/* ========================================================= */
 
 @Composable
 fun GenerateQRScreen(navController: NavHostController) {
@@ -385,34 +366,18 @@ fun GenerateQRScreen(navController: NavHostController) {
     }
 }
 
-/* ========================================================= */
-/* =============== FUNCIONES DE GENERACIÓN ================= */
-/* ========================================================= */
-
-/**
- * Genera un QR compatible con Ionic (JavaScript)
- * Proceso: Texto → Base64 → LZStringJS UTF-16 → QR
- */
 fun generateCompatibleQR(
     protocol: String,
     size: Int = 1400
 ): Bitmap {
-
-    // 1️⃣ Texto plano → Base64
     val base64 = Base64.encodeToString(
         protocol.toByteArray(Charsets.UTF_8),
         Base64.NO_WRAP
     )
-
     Log.d("QR_GENERATOR", "Protocolo original: $protocol")
     Log.d("QR_GENERATOR", "Base64: $base64")
-
-    // 2️⃣ Base64 → LZStringJS UTF-16 (Compatible con JavaScript)
     val compressed = LZStringJS.compressToUTF16(base64)
-
     Log.d("QR_GENERATOR", "LZStringJS comprimido: $compressed")
-
-    // 3️⃣ Generar QR con alta corrección de errores
     val hints = hashMapOf<EncodeHintType, Any>(
         EncodeHintType.CHARACTER_SET to "UTF-8",
         EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.H,
@@ -427,8 +392,6 @@ fun generateCompatibleQR(
         size,
         hints
     )
-
-    // 4️⃣ Crear bitmap
     return Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).apply {
         for (x in 0 until size) {
             for (y in 0 until size) {
@@ -443,48 +406,37 @@ fun generateCompatibleQR(
     }
 }
 
-/**
- * Retorna un protocolo de ejemplo con el formato correcto
- */
 fun getSampleProtocol(): String {
     return buildString {
-        append("0|")                           // transporte
-        append("JUAN|")                        // nombre
-        append("PEREZ|")                       // apellidoPaterno
-        append("GARCIA|")                      // apellidoMaterno
-        append("PEGJ900101XXX|")              // rfc
-        append("PEGJ900101HDFRRN00|")         // curp
-        append("MEXICANA|")                    // nacionalidad
-        append("A12345678|")                   // numLicencia
-        append("01/01/2024|")                  // inicioVigencia
-        append("01/01/2027|")                  // finVigencia
-        append("CDMX|")                        // expedicion
-        append("3 años|")                      // antiguedad
-        append("VIGENTE|")                     // textValidez
-        append("1|")                           // validez
-        append("AUTOMOVILISTA|")               // tipoLicencia
-        append("ART. 25|")                     // tipoLicenciaArticulo
-        append("12345|")                       // numExpedienteMed
-        append("CENTRO DE LICENCIAS CDMX|")    // lugarTramite
-        append("NINGUNA|")                     // capacidades
-        append("|")                            // empresa
-        append("|")                            // nombreTitular
-        append("DIRECTOR GENERAL|")            // nombreDirector
-        append("DIRECTOR|")                    // cargoDirector
-        append("LICENCIA VALIDA|")             // leyenda
-        append("DOCUMENTO OFICIAL|")           // leyenda2
-        append("")                             // remarksToProtocol
+        append("0|")
+        append("JUAN|")
+        append("PEREZ|")
+        append("GARCIA|")
+        append("PEGJ900101XXX|")
+        append("PEGJ900101HDFRRN00|")
+        append("MEXICANA|")
+        append("A12345678|")
+        append("01/01/2024|")
+        append("01/01/2027|")
+        append("CDMX|")
+        append("3 años|")
+        append("VIGENTE|")
+        append("1|")
+        append("AUTOMOVILISTA|")
+        append("ART. 25|")
+        append("12345|")
+        append("CENTRO DE LICENCIAS CDMX|")
+        append("NINGUNA|")
+        append("|")
+        append("|")
+        append("DIRECTOR GENERAL|")
+        append("DIRECTOR|")
+        append("LICENCIA VALIDA|")
+        append("DOCUMENTO OFICIAL|")
+        append("")
     }
 }
 
-/* ========================================================= */
-/* ======================= UTILIDADES ORIGINALES =========== */
-/* ========================================================= */
-
-/**
- * Genera el protocolo EXACTO que usaba Ionic (toProtocol())
- * Campos separados por |
- */
 fun generateQRDataPipeFormat(license: LicenseEntity): String {
     fun String?.safe() = this ?: ""
 
@@ -509,19 +461,15 @@ fun generateQRDataPipeFormat(license: LicenseEntity): String {
         append("${license.lugar_tramite.safe()}|")
         append("${license.capacidades.safe()}|")
         append("${license.empresa.safe()}|")
-        append("|")  // nombreTitular (no está en tu LicenseEntity)
+        append("|")
         append("${license.nombre_director.safe()}|")
         append("${license.cargo_director.safe()}|")
         append("${license.leyenda.safe()}|")
         append("${license.leyenda2.safe()}|")
-        append("")  // remarksToProtocol
+        append("")
     }
 }
 
-/**
- * COMPRESIÓN CORRECTA - Compatible con Ionic
- * Texto → Base64 → LZString UTF-16 (JavaScript)
- */
 fun compressQRData(data: String): String {
     val base64 = Base64.encodeToString(
         data.toByteArray(Charsets.UTF_8),
@@ -530,10 +478,7 @@ fun compressQRData(data: String): String {
     return LZStringJS.compressToUTF16(base64)
 }
 
-/**
- * DESCOMPRESIÓN (para pruebas / debug)
- * LZString UTF-16 → Base64 → Texto plano
- */
+
 fun decodeQrPayload(qrText: String): String {
     val base64 = LZString.decompressFromUTF16(qrText)
         ?: error("No se pudo descomprimir el QR")
@@ -544,9 +489,7 @@ fun decodeQrPayload(qrText: String): String {
     )
 }
 
-/**
- * Genera el Bitmap del QR
- */
+
 fun createQRBitmap(
     content: String,
     size: Int = 1400
@@ -581,16 +524,13 @@ fun createQRBitmap(
 }
 
 fun decodeQrPayloadSafe(qrText: String): String {
-    // 1️⃣ Intentar LZString UTF-16
     val decompressed = LZString.decompressFromUTF16(qrText)
         ?: throw IllegalArgumentException("QR no compatible (no LZString UTF-16)")
 
-    // 2️⃣ Validar que sea Base64 REAL
     if (!isBase64(decompressed)) {
         throw IllegalArgumentException("QR no compatible (contenido no Base64)")
     }
 
-    // 3️⃣ Base64 → texto plano
     return String(
         Base64.decode(decompressed, Base64.NO_WRAP),
         Charsets.UTF_8
@@ -600,11 +540,6 @@ fun decodeQrPayloadSafe(qrText: String): String {
 fun isBase64(text: String): Boolean {
     return text.matches(Regex("^[A-Za-z0-9+/=\\r\\n]+$"))
 }
-
-
-/* ========================================================= */
-/* ======================= FECHA / HORA ==================== */
-/* ========================================================= */
 
 fun getCurrentTime(): String =
     SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
@@ -617,7 +552,6 @@ fun getCurrentDate(): String =
 fun QRCodeViewPreview() {
     QRCodeView(
         navController = rememberNavController(),
-        expediente = "123"
     )
 }
 

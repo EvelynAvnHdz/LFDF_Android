@@ -1,6 +1,7 @@
 package com.ifd.scr.licenciafederaldigital.viewmodel
 
 import android.util.Log
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ifd.scr.licenciafederaldigital.data.model.LicenciaResponse
@@ -14,6 +15,7 @@ import com.ifd.scr.licenciafederaldigital.data.repository.DataRepository
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
@@ -33,14 +35,20 @@ class DataViewModel: ViewModel() {
     private val _formsResult = MutableStateFlow<responseForms?>(null)
     val     formsResult: StateFlow<responseForms?> = _formsResult
 
-    private val _licenceResult = MutableStateFlow<LicenciaResponse?>(null)
-    val licenceResult: StateFlow<LicenciaResponse?> = _licenceResult
+
 
     private val _error = MutableStateFlow<String>("")
     val     error: StateFlow<String> = _error
 
     private val _validationErrors = MutableStateFlow<Map<String, String>>(emptyMap())
     val validationErrors: StateFlow<Map<String, String>> = _validationErrors
+
+    private val _licenceResult = MutableStateFlow<LicenciaResponse?>(null)
+    val licenceResult: StateFlow<LicenciaResponse?> = _licenceResult.asStateFlow()
+
+    // Nuevo StateFlow para manejar estados
+    private val _loadState = MutableStateFlow<LicenseLoadState>(LicenseLoadState.Idle)
+    val loadState: StateFlow<LicenseLoadState> = _loadState.asStateFlow()
 
 
     fun termsCondition() {
@@ -152,7 +160,7 @@ class DataViewModel: ViewModel() {
             }
         }
     }
-
+/*
     fun getLicense(password: String, expediente_medico: String?) {
         Log.e("DATA RESPONSE VIEWMODEL 1: ", "${password} ${expediente_medico}")
         viewModelScope.launch {
@@ -169,4 +177,71 @@ class DataViewModel: ViewModel() {
             }
         }
     }
+
+
+    */
+fun getLicense(password: String, expedienteMedico: String?) {
+    viewModelScope.launch {
+        _loadState.value = LicenseLoadState.Loading
+
+        try {
+            // La llamada a la API devuelve directamente LicenciaResponse
+            val response = repository.getLicencia(LoginDataModel(password, expedienteMedico))
+
+            // Verificar si la licencia existe en la respuesta
+            if (response.licencia != null) {
+                _licenceResult.value = response
+                _loadState.value = LicenseLoadState.Success(response)
+            } else {
+                // Si no hay licencia en la respuesta, es un error
+                _loadState.value = LicenseLoadState.Error(
+                    "No se encontró información de la licencia",
+                    null
+                )
+                Log.e("DataViewModel", "Response sin licencia: $response")
+            }
+        } catch (e: retrofit2.HttpException) {
+            // Manejar errores HTTP específicos
+            val errorMessage = when (e.code()) {
+                401 -> "Credenciales inválidas. Por favor, verifica tus datos."
+                404 -> "No se encontró la licencia."
+                500 -> "Error del servidor. Intenta más tarde."
+                else -> "Error del servidor: ${e.code()}"
+            }
+            _loadState.value = LicenseLoadState.Error(errorMessage, e.code())
+            Log.e("DataViewModel", "HttpException ${e.code()}: ${e.message()}")
+        } catch (e: java.net.UnknownHostException) {
+            _loadState.value = LicenseLoadState.Error("Sin conexión a internet", null)
+            Log.e("DataViewModel", "Sin conexión: ${e.message}", e)
+        } catch (e: java.net.SocketTimeoutException) {
+            _loadState.value = LicenseLoadState.Error("Tiempo de espera agotado", null)
+            Log.e("DataViewModel", "Timeout: ${e.message}", e)
+        } catch (e: Exception) {
+            val errorMessage = "Error: ${e.localizedMessage ?: "Desconocido"}"
+            _loadState.value = LicenseLoadState.Error(errorMessage, null)
+            Log.e("DataViewModel", "Exception: ${e.message}", e)
+        }
+    }
+}
+
+    fun resetState() {
+        _loadState.value = LicenseLoadState.Idle
+    }
+
+
+    fun clearError() {
+        _error.value = ""
+    }
+
+    fun clearLicenceResult() {
+        _licenceResult.value = null
+    }
+
+}
+// Estado para manejar la carga de licencia
+sealed class LicenseLoadState {
+    object Idle : LicenseLoadState()
+    object Loading : LicenseLoadState()
+    data class Success(val data: LicenciaResponse) : LicenseLoadState() // Cambiado a LicenciaResponse
+    data class Error(val message: String, val code: Int? = null) : LicenseLoadState()
 }
