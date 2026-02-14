@@ -1,9 +1,10 @@
 package com.ifd.scr.licenciafederaldigital.ui.screens
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.graphics.BitmapFactory
 import android.util.Base64
-import android.util.Log
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -34,8 +35,10 @@ import androidx.navigation.compose.rememberNavController
 import mx.sct.licencia.R
 import com.ifd.scr.licenciafederaldigital.data.database.AppDatabase
 import com.ifd.scr.licenciafederaldigital.navigation.BottomBar
+import com.ifd.scr.licenciafederaldigital.util.UserPrefs
 import com.ifd.scr.licenciafederaldigital.viewmodel.DataViewModel
 import com.ifd.scr.licenciafederaldigital.viewmodel.LicenseViewModel
+import kotlinx.coroutines.flow.first
 
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @Composable
@@ -45,67 +48,47 @@ fun PageNav(navController: NavHostController) {
     val configuration = LocalConfiguration.current
     val screenWidth = configuration.screenWidthDp.dp
 
-    // Configuración responsive
     val isSmallScreen = screenWidth < 360.dp
     val isMediumScreen = screenWidth in 360.dp..600.dp
-    val isLargeScreen = screenWidth > 600.dp
 
     // Tamaños de fuente adaptativos
-    val titleFontSize = when {
-        isSmallScreen -> 20.sp
-        isMediumScreen -> 24.sp
-        else -> 28.sp
-    }
-
-    val typeFontSize = when {
-        isSmallScreen -> 10.sp
-        isMediumScreen -> 12.sp
-        else -> 14.sp
-    }
-
-    val remarkFontSize = when {
-        isSmallScreen -> 18.sp
-        isMediumScreen -> 22.sp
-        else -> 24.sp
-    }
-
-    val dateFontSize = when {
-        isSmallScreen -> 20.sp
-        isMediumScreen -> 24.sp
-        else -> 26.sp
-    }
-
-    val labelFontSize = when {
-        isSmallScreen -> 10.sp
-        isMediumScreen -> 12.sp
-        else -> 14.sp
-    }
-
-    val horizontalPadding = when {
-        isSmallScreen -> 12.dp
-        isMediumScreen -> 16.dp
-        else -> 20.dp
-    }
-
-    val verticalSpacing = when {
-        isSmallScreen -> 16.dp
-        isMediumScreen -> 24.dp
-        else -> 32.dp
-    }
+    val titleFontSize = if (isSmallScreen) 20.sp else 24.sp
+    val remarkFontSize = if (isSmallScreen) 18.sp else 22.sp
+    val horizontalPadding = if (isSmallScreen) 12.dp else 16.dp
+    val verticalSpacing = if (isSmallScreen) 16.dp else 24.dp
 
     val database: AppDatabase = AppDatabase.getDatabase(context)
-
-    val dataViewModel: DataViewModel = viewModel()
     val licenseViewModel: LicenseViewModel = viewModel(
         factory = LicenseViewModel.LicenseViewModelFactory(database)
     )
 
+    val activity = LocalContext.current as Activity
+
+    // Observar ambas fuentes de datos
     val localLicenseWithMedia by licenseViewModel.localLicenseWithMedia.collectAsState()
     val localRemarks by licenseViewModel.localRemarks.collectAsState()
 
-    val localLicense = localLicenseWithMedia?.license
-    val localMediaList = localLicenseWithMedia?.media
-    val imageMedia = localMediaList?.find { it.name == "image" }
+    // Obtener datos del DataStore como respaldo (Fallback)
+    val scannedLicense by UserPrefs.getLicenciaScan(context).collectAsState(initial = null)
+
+    // Lógica de Prioridad: Base de Datos > DataStore
+    val nombreTitular = when {
+        localLicenseWithMedia?.license != null -> {
+            val l = localLicenseWithMedia!!.license
+            "${l.nombre} ${l.appellido_paterno} ${l.appellido_materno}"
+        }
+        scannedLicense != null -> {
+            "${scannedLicense?.nombre} ${scannedLicense?.apellidoPaterno} ${scannedLicense?.apellidoMaterno}"
+        }
+        else -> "No Disponible"
+    }
+
+    val nacionalidadTitular = localLicenseWithMedia?.license?.nacionalidad
+        ?: scannedLicense?.nacionalidad
+        ?: "No Disponible"
+
+    val base64Imagen = localLicenseWithMedia?.media?.find { it.name == "image" }?.value
+        ?: scannedLicense?.media?.image?.base64
 
     LaunchedEffect(Unit) {
         licenseViewModel.loadLocalLicense(userId = 1)
@@ -116,12 +99,15 @@ fun PageNav(navController: NavHostController) {
         bottomBar = { BottomBar(navController) }
     ) { padding ->
 
+        BackHandler {
+            activity.finishAffinity()
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
+                //.padding(padding)
         ) {
-
+            // Fondo
             Image(
                 painter = painterResource(R.drawable.bg_app),
                 contentDescription = null,
@@ -132,26 +118,21 @@ fun PageNav(navController: NavHostController) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(
+                    /*.background(
                         Brush.verticalGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = 0.9f),
-                                Color.Transparent
-                            )
+                            colors = listOf(Color.White.copy(alpha = 0.9f), Color.Transparent)
                         )
-                    )
+                    )*/
             )
 
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(
-                        bottom = if (isSmallScreen) 80.dp else 90.dp
-                    )
+                    .padding(bottom = 90.dp)
             ) {
-
-                // Logo header
+                // Header Logo
+                Spacer(modifier = Modifier.height(34.dp))
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -161,49 +142,50 @@ fun PageNav(navController: NavHostController) {
                     Image(
                         painter = painterResource(R.drawable.bg_forms),
                         contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .fillMaxWidth(0.7f)
-                            .height(60.dp)
+                        modifier = Modifier.height(60.dp).fillMaxWidth(0.7f)
                     )
                 }
 
-                Spacer(modifier = Modifier.height(if (isSmallScreen) 16.dp else 24.dp))
+                Spacer(modifier = Modifier.height(24.dp))
 
-                // Título principal
                 Text(
                     text = "Licencia Federal Digital",
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = horizontalPadding),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = horizontalPadding),
                     textAlign = TextAlign.Center,
                     fontSize = titleFontSize,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF9D2449)
                 )
-
-                Spacer(modifier = Modifier.height(verticalSpacing))
-
-                // Sección de foto y tipo de licencia
-                Row(
+                Text(
+                    text = when {
+                        localLicenseWithMedia?.license?.transporte != null ->
+                            if (localLicenseWithMedia!!.license.transporte == 2) "De Conductor" else ""
+                        scannedLicense?.transporte != null ->
+                            if (scannedLicense!!.transporte == 2) "De Conductor" else ""
+                        else -> ""
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = horizontalPadding),
+                    fontSize = 24.sp,
+                    textAlign = TextAlign.Center,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF9D2449)
+                )
+
+
+                Spacer(modifier = Modifier.height(verticalSpacing))
+
+                // Foto y Nombre
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = horizontalPadding),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-
-                    // Foto del titular
-                    Box(
-                        modifier = Modifier
-                            .weight(0.45f)
-                            .padding(end = 8.dp)
-                    ) {
-                        val imageBase64 = imageMedia?.value
-                        val profileImage = remember(imageBase64) {
-                            base64ToImageBitmapEPI(imageBase64)
-                        }
+                    Box(modifier = Modifier.weight(0.45f).padding(end = 8.dp)) {
+                        val profileImage = remember(base64Imagen) { base64ToImageBitmapEPI(base64Imagen) }
 
                         if (profileImage != null) {
+                            // Si tenemos el bitmap del DataStore o BD
                             Image(
                                 bitmap = profileImage,
                                 contentDescription = "Foto del titular",
@@ -214,9 +196,10 @@ fun PageNav(navController: NavHostController) {
                                 contentScale = ContentScale.Crop
                             )
                         } else {
+                            // Si no hay foto, mostramos el recurso por defecto (R.drawable.image_ic)
                             Image(
                                 painter = painterResource(R.drawable.image_ic),
-                                contentDescription = "Foto del titular",
+                                contentDescription = "Foto por defecto",
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .aspectRatio(0.75f)
@@ -226,170 +209,123 @@ fun PageNav(navController: NavHostController) {
                         }
                     }
 
-                    // Tipo de licencia
                     Column(
-                        modifier = Modifier
-                            .weight(0.55f)
-                            .padding(start = 8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+                        modifier = Modifier.weight(0.55f).padding(start = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = localLicense?.tipo_licencia ?: "No Disponible",
+                            text = nombreTitular,
                             fontWeight = FontWeight.Bold,
-                            fontSize = typeFontSize,
+                            fontSize = 20.sp,
                             textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-
-                        Spacer(modifier = Modifier.height(4.dp))
-
-                        Text(
-                            text = localLicense?.tipo_licencia_articulo ?: "No Disponible",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = typeFontSize,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        Text(
-                            text = "Tipo Licencia",
-                            color = Color(0xFF9D2449),
-                            fontSize = labelFontSize,
-                            textAlign = TextAlign.Center
+                            lineHeight = 24.sp
                         )
                     }
                 }
 
                 Spacer(modifier = Modifier.height(verticalSpacing))
 
-                // Observaciones/Remarks
-                if (!localRemarks.isNullOrEmpty()) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = horizontalPadding)
-                    ) {
-                        localRemarks?.forEach { remark ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceEvenly
-                            ) {
-                                Column(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .padding(horizontal = 4.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Text(
-                                        text = remark.name ?: "",
-                                        textAlign = TextAlign.Center,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = remarkFontSize,
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                }
-
-                                Column(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .padding(horizontal = 4.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Text(
-                                        text = remark.value ?: "",
-                                        textAlign = TextAlign.Center,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = remarkFontSize,
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                }
-                            }
-                            Spacer(modifier = Modifier.height(if (isSmallScreen) 16.dp else 24.dp))
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(if (isSmallScreen) 40.dp else 78.dp))
-
-                // Fecha de último examen
+                // Datos Detalle (Nacionalidad y Observaciones)
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = horizontalPadding),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = horizontalPadding)
                 ) {
-                    Text(
-                        text = localLicense?.fin_vigencia ?: "No disponible",
-                        fontSize = dateFontSize,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "Fecha de último examen.",
-                        fontSize = labelFontSize,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center
-                    )
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = when {
+                                localLicenseWithMedia != null -> "${localLicenseWithMedia!!.license.num_expediente_med}"
+                                scannedLicense != null -> "${scannedLicense?.numExpedienteMed}"
+                                else -> ""
+                            },
+                            fontWeight = FontWeight.Bold,
+                            fontSize = remarkFontSize,
+                            color = Color.Black,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().padding(8.dp)
+                        )
+                        Text(
+                            text = "No. Expediente",
+                            color = Color(0xFF9D2449),
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                Spacer(modifier = Modifier.height(30.dp))
+
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = when {
+                                localLicenseWithMedia != null -> "${localLicenseWithMedia!!.license.curp}"
+                                scannedLicense != null -> "${scannedLicense?.curp}"
+                                else -> ""
+                            },
+                            fontWeight = FontWeight.Bold,
+                            fontSize = remarkFontSize,
+                            color = Color.Black,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().padding(8.dp)
+                        )
+                        Text(
+                            text = "CURP",
+                            color = Color(0xFF9D2449),
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(30.dp))
+
+
+
+                    // Nacionalidad
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(nacionalidadTitular, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                        Text("Nacionalidad", color = Color(0xFF9D2449), fontSize = 14.sp)
+                    }
+
+                    Spacer(modifier = Modifier.height(30.dp))
+                    Text("Observaciones", color = Color(0xFF9D2449), fontSize = 16.sp,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center)
+                    Spacer(modifier = Modifier.height(30.dp))
+                    // Mostrar Observaciones de BD o de DataStore
+                    if (!localRemarks.isNullOrEmpty()) {
+                        localRemarks?.forEach { remark ->
+                            ObservationRow(remark.name ?: "", remark.value ?: "", remarkFontSize)
+                        }
+                    } else if (scannedLicense?.observaciones != null) {
+                        val obs = scannedLicense!!.observaciones
+                        ObservationRow("LENTES", obs.LENTES ?: "NO", remarkFontSize)
+                        ObservationRow("DIABETES", obs.DIABETES ?: "NO", remarkFontSize)
+                        ObservationRow("HIPERTENSIÓN", obs.HIPERTENSION ?: "NO", remarkFontSize)
+                    }
+                    Spacer(modifier = Modifier.height(120.dp))
                 }
-
-                Spacer(modifier = Modifier.height(16.dp))
-            }
-
-            // Leyenda en la parte inferior (si la necesitas)
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.BottomCenter)
-                    .padding(
-                        bottom = if (isSmallScreen) 8.dp else 16.dp,
-                        start = horizontalPadding,
-                        end = horizontalPadding
-                    ),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                /*Text(
-                    modifier = Modifier.padding(8.dp),
-                    text = localLicense?.leyenda ?: "No disponible",
-                    fontSize = labelFontSize,
-                    textAlign = TextAlign.Center
-                )*/
             }
         }
     }
 }
 
+@Composable
+fun ObservationRow(label: String, value: String, fontSize: androidx.compose.ui.unit.TextUnit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly
+    ) {
+        Text(label, modifier = Modifier.weight(1f), textAlign = TextAlign.Center, fontWeight = FontWeight.Bold, fontSize = fontSize)
+        Text(value, modifier = Modifier.weight(1f), textAlign = TextAlign.Center, fontWeight = FontWeight.Bold, fontSize = fontSize)
+    }
+}
 
 fun base64ToImageBitmapEPI(base64: String?): ImageBitmap? {
-    if (base64.isNullOrEmpty()) {
-        return null
-    }
-
+    if (base64.isNullOrEmpty()) return null
     return try {
-        val cleanBase64 = base64
-            .replace("data:image/jpeg;base64,", "")
-            .replace("data:image/jpg;base64,", "")
-            .replace("data:image/png;base64,", "")
-            .replace("\n", "")
-            .replace("\r", "")
-            .replace(" ", "")
-            .trim()
-
+        val cleanBase64 = base64.substringAfter(",")
         val imageBytes = Base64.decode(cleanBase64, Base64.DEFAULT)
         val bitmap = BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size)
         bitmap?.asImageBitmap()
     } catch (e: Exception) {
-        Log.e("Base64ToImageBitmap", "Error decoding: ${e.message}", e)
         null
     }
-}
-
-
-@Preview(showBackground = true)
-@Composable
-fun PagePreview() {
-    PageNav(navController = rememberNavController())
 }

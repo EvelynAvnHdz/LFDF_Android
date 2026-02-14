@@ -1,8 +1,10 @@
 package com.ifd.scr.licenciafederaldigital.ui.screens
 
+import android.app.Activity
 import android.graphics.Bitmap
 import android.util.Base64
 import android.util.Log
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -31,11 +33,14 @@ import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import com.ifd.scr.licenciafederaldigital.data.database.AppDatabase
 import com.ifd.scr.licenciafederaldigital.data.database.entity.LicenseEntity
+import com.ifd.scr.licenciafederaldigital.data.model.Licencia
 import com.ifd.scr.licenciafederaldigital.navigation.BottomBar
 import com.ifd.scr.licenciafederaldigital.util.LZString
 import com.ifd.scr.licenciafederaldigital.util.LZStringJS
+import com.ifd.scr.licenciafederaldigital.util.UserPrefs
 import com.ifd.scr.licenciafederaldigital.viewmodel.LicenseViewModel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import mx.sct.licencia.R
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -52,26 +57,42 @@ fun QRCodeView(
     val licenseViewModel: LicenseViewModel = viewModel(
         factory = LicenseViewModel.LicenseViewModelFactory(database)
     )
-
+    val activity = LocalContext.current as Activity
     val localLicenseWithMedia by licenseViewModel.localLicenseWithMedia.collectAsState()
+    var dataStoreLicense by remember { mutableStateOf<Licencia?>(null) }
 
     var currentTime by remember { mutableStateOf(getCurrentTime()) }
     val currentDate = remember { getCurrentDate() }
 
     LaunchedEffect(Unit) {
         licenseViewModel.loadLocalLicense(userId = 1)
+
+        // Si no hay datos en BD local, cargar desde DataStore
+        delay(500) // Esperar un momento para que cargue la BD local
+        if (localLicenseWithMedia == null) {
+            Log.d("QR_DEBUG", "No hay datos en BD local, cargando desde DataStore...")
+            dataStoreLicense = UserPrefs.getLicenciaScan(context).first()
+            Log.d("QR_DEBUG", "DataStore license: $dataStoreLicense")
+        }
+
         while (true) {
             currentTime = getCurrentTime()
             delay(60_000)
         }
     }
 
+
+
+
     Scaffold(
         bottomBar = { BottomBar(navController) },
         modifier = Modifier.fillMaxSize()
     ) { paddingValues ->
+        BackHandler {
+            activity.finishAffinity()
+        }
 
-        Box(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.fillMaxSize().navigationBarsPadding()) {
 
             Image(
                 painter = painterResource(id = R.drawable.bg_app),
@@ -80,7 +101,7 @@ fun QRCodeView(
                 modifier = Modifier.fillMaxSize()
             )
 
-            if (localLicenseWithMedia == null) {
+            if (localLicenseWithMedia == null && dataStoreLicense == null) {
 
                 Column(
                     modifier = Modifier
@@ -99,9 +120,15 @@ fun QRCodeView(
 
             } else {
 
-                val license = localLicenseWithMedia!!.license
+                // Generar protocolo desde BD local o DataStore
+                val protocol = if (localLicenseWithMedia != null) {
+                    Log.d("QR_DEBUG", "Generando QR desde BD LOCAL")
+                    generateQRDataPipeFormat(localLicenseWithMedia!!.license)
+                } else {
+                    Log.d("QR_DEBUG", "Generando QR desde DATASTORE")
+                    generateQRDataPipeFormatFromDataStore(dataStoreLicense!!)
+                }
 
-                val protocol = generateQRDataPipeFormat(license)
                 val qrPayload = compressQRData(protocol)
 
                 Log.d("QR_DEBUG", "PROTOCOLO PLANO:\n$protocol")
@@ -152,18 +179,6 @@ fun QRCodeView(
                     )
 
                     Spacer(modifier = Modifier.height(24.dp))
-
-                    Text(
-                        text = "${license.nombre} ${license.appellido_paterno} ${license.appellido_materno}",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp,
-                        textAlign = TextAlign.Center
-                    )
-
-                    Text(
-                        text = "Licencia: ${license.num_licencia ?: "N/A"}",
-                        color = Color.Gray
-                    )
                 }
             }
         }
@@ -437,6 +452,7 @@ fun getSampleProtocol(): String {
     }
 }
 
+// Función para generar protocolo desde LicenseEntity (BD Local)
 fun generateQRDataPipeFormat(license: LicenseEntity): String {
     fun String?.safe() = this ?: ""
 
@@ -466,6 +482,40 @@ fun generateQRDataPipeFormat(license: LicenseEntity): String {
         append("${license.cargo_director.safe()}|")
         append("${license.leyenda.safe()}|")
         append("${license.leyenda2.safe()}|")
+        append("")
+    }
+}
+
+// Nueva función para generar protocolo desde Licencia (DataStore)
+fun generateQRDataPipeFormatFromDataStore(license: Licencia): String {
+    fun String?.safe() = this ?: ""
+
+    return buildString {
+        append("${license.transporte}|")
+        append("${license.nombre.safe()}|")
+        append("${license.apellidoPaterno.safe()}|")
+        append("${license.apellidoMaterno.safe()}|")
+        append("${license.rfc.safe()}|")
+        append("${license.curp.safe()}|")
+        append("${license.nacionalidad.safe()}|")
+        append("${license.numLicencia.safe()}|")
+        append("${license.inicioVigencia.safe()}|")
+        append("${license.finVigencia.safe()}|")
+        append("${license.expedicion.safe()}|")
+        append("${license.antiguedad.safe()}|")
+        append("${license.textValidez.safe()}|")
+        append("${license.validez.safe()}|")
+        append("${license.tipoLicencia.safe()}|")
+        append("${license.tipoLicenciaArticulo.safe()}|")
+        append("${license.numExpedienteMed}|")
+        append("${license.lugarTramite.safe()}|")
+        append("${license.capacidades.safe()}|")
+        append("${license.empresa.safe()}|")
+        append("|")
+        append("${license.nombreDirector.safe()}|")
+        append("${license.cargoDirector.safe()}|")
+        append("${license.leyenda.safe()}|")
+        append("|") // leyenda2 no está en el modelo Licencia
         append("")
     }
 }

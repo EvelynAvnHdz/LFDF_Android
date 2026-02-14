@@ -1,7 +1,9 @@
 package com.ifd.scr.licenciafederaldigital.ui.screens
 
+import ResetPinDialog
 import android.util.Log
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -40,7 +42,6 @@ import androidx.compose.material.icons.filled.Fingerprint
 import androidx.core.content.ContextCompat
 import mx.sct.licencia.R
 import com.ifd.scr.licenciafederaldigital.data.database.AppDatabase
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -48,6 +49,7 @@ import kotlinx.coroutines.launch
 fun LoginPin(navController: NavController) {
     lateinit var database: AppDatabase
     var pinConfirm by remember { mutableStateOf("") }
+
     val focusRequester = remember { FocusRequester() }
     val context = LocalContext.current
     database = AppDatabase.getDatabase(context)
@@ -60,6 +62,9 @@ fun LoginPin(navController: NavController) {
     var biometricPromptShown by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
 
+    BackHandler(enabled = true) {
+        // 👈 no hacer nada = bloquear botón atrás
+    }
 
     fun showBiometricPrompt(onSuccess: () -> Unit) {
         if (activity == null) {
@@ -136,7 +141,7 @@ fun LoginPin(navController: NavController) {
         modifier = Modifier.fillMaxSize(),
         color = Color.Transparent) {
         Scaffold { paddingValues ->
-            Box(modifier = Modifier.fillMaxSize()) {
+            Box(modifier = Modifier.fillMaxSize().navigationBarsPadding()) {
                 Image(
                     painter = painterResource(id = R.drawable.bg_app),
                     contentDescription = "Background",
@@ -149,7 +154,7 @@ fun LoginPin(navController: NavController) {
                     contentDescription = "Logo",
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(paddingValues.calculateTopPadding())
+                        .padding(paddingValues.calculateTopPadding()+8.dp)
                 )
                 Column(
                     modifier = Modifier
@@ -192,7 +197,8 @@ fun LoginPin(navController: NavController) {
                                 pinConfirm = it
                             }
                         },
-                        focusRequester = focusRequester
+                        focusRequester = focusRequester,
+                        navController = navController
                     )
 
                     Spacer(modifier = Modifier.height(24.dp))
@@ -261,7 +267,7 @@ fun LoginPin(navController: NavController) {
                         Text(stringResource(id = R.string.title_login_screen))
                     }
 
-                    Spacer(modifier = Modifier.height(32.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                 }
             }
         }
@@ -280,7 +286,8 @@ fun LoginPin(navController: NavController) {
 fun OtpInputFieldPINLogin(
     otpValue: String,
     onOtpChange: (String) -> Unit,
-    focusRequester: FocusRequester
+    focusRequester: FocusRequester,
+    navController: NavController
 ) {
     Box(
         modifier = Modifier
@@ -325,16 +332,30 @@ fun OtpInputFieldPINLogin(
 
             val context = LocalContext.current
 
+            val database = AppDatabase.getDatabase(context)
+            var forgetPin by remember { mutableStateOf(false) }
             Row(modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.End){
                 Text("Olvide mi PIN",modifier = Modifier.padding(10.dp).clickable{
-                    Toast.makeText(context, "Olvide mi PIN", Toast.LENGTH_SHORT).show()
+                    forgetPin = true
                 }, fontWeight = FontWeight.Bold, color = Color(0xFF9D2449))
             }
+            if(forgetPin == true){
+                ResetPinDialog(
+                    showDialog = true,
+                    onDismiss = { forgetPin = false },
+                    userDao = database.userDao(),
+                    licenseDao = database.licenseDao(),
+                    navController = navController
+                )
+            }
         }
+
     }
+
 }
+
 
 @Composable
 fun OtpDigitBoxPINLogin(
@@ -361,6 +382,8 @@ fun OtpDigitBoxPINLogin(
         )
     }
 }
+
+
 
 
 @Composable

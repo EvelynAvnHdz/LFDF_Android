@@ -2,6 +2,7 @@ package com.ifd.scr.licenciafederaldigital.ui.screens
 
 import android.util.Log
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,6 +41,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -146,7 +149,8 @@ fun DownloadLicense(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = Modifier.fillMaxSize().navigationBarsPadding()) {
+
         Scaffold(
             bottomBar = {
                 OutlinedButton(
@@ -208,13 +212,13 @@ fun DownloadLicense(
                     enabled = !isLoading,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 8.dp, end = 8.dp, bottom = 32.dp),
+                        .padding(start = 8.dp, end = 8.dp, bottom=12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color(0xFF9D2449),
                         contentColor = Color.White
                     )
                 ) {
-                    Text("Validar")
+                    Text("Validar",fontSize = 24.sp)
                 }
             },
             modifier = Modifier.background(Color(0xFF9D2449))
@@ -232,7 +236,7 @@ fun DownloadLicense(
                     contentDescription = "Logo",
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(paddingValues.calculateTopPadding())
+                        .padding(paddingValues.calculateTopPadding()+8.dp)
                 )
                 Column(
                     modifier = Modifier
@@ -249,7 +253,7 @@ fun DownloadLicense(
                         "Validar Datos",
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
+                            .padding(start = 16.dp,end=16.dp,bottom= 48.dp, top = 0.dp),
                         textAlign = TextAlign.Center,
                         fontWeight = FontWeight.Bold,
                         fontSize = 24.sp,
@@ -265,6 +269,7 @@ fun DownloadLicense(
                         placeholder = {
                             Text("CURP (18 caracteres)")
                         },
+                        textStyle = TextStyle(fontSize = 24.sp),
                         isError = (showCurpError && curp.isEmpty()) || (!isCurpValid && curp.isNotEmpty()),
                         supportingText = {
                             when {
@@ -305,6 +310,7 @@ fun DownloadLicense(
                         placeholder = {
                             Text("Número celular (10 dígitos)")
                         },
+                        textStyle = TextStyle(fontSize = 24.sp),
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Number
                         ),
@@ -346,6 +352,7 @@ fun DownloadLicense(
                         placeholder = {
                             Text("Contraseña")
                         },
+                        textStyle = TextStyle(fontSize = 24.sp),
                         singleLine = true,
                         isError = showPasswordError && password.isEmpty(),
                         supportingText = {

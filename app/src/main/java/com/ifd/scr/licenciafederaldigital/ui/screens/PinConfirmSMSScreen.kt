@@ -2,6 +2,7 @@ package com.example.licenciaferroviaria
 
 import android.util.Log
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -40,8 +41,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.TextUnit
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ifd.scr.licenciafederaldigital.ui.dialogs.DialogPIN
+import com.ifd.scr.licenciafederaldigital.util.UserPrefs.estaBloqueado
+import com.ifd.scr.licenciafederaldigital.util.UserPrefs.getIntentos
+import com.ifd.scr.licenciafederaldigital.util.UserPrefs.resetIntentos
+import com.ifd.scr.licenciafederaldigital.util.UserPrefs.setIntentos
 import mx.sct.licencia.R
 import com.ifd.scr.licenciafederaldigital.viewmodel.DataViewModel
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,7 +59,9 @@ fun SmsVerificationScreen(
     contrasena: String?
 ) {
     var code by remember { mutableStateOf("") }
-    var timeLeft by remember { mutableStateOf(60) }
+    var codeResend by remember { mutableStateOf("") }
+    var intentos by remember { mutableStateOf(0) }
+    var timeLeft by remember { mutableStateOf(150) }
     var visibility by remember { mutableStateOf(false) }
     var show_dialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -61,6 +69,7 @@ fun SmsVerificationScreen(
     val configuration = LocalConfiguration.current
     val screenWidth = configuration.screenWidthDp.dp
 
+    val scope = rememberCoroutineScope()
     // Configuración responsive
     val isSmallScreen = screenWidth < 360.dp
     val isMediumScreen = screenWidth in 360.dp..600.dp
@@ -77,6 +86,27 @@ fun SmsVerificationScreen(
         else -> 24.dp
     }
 
+    BackHandler(enabled = true) {
+
+    }
+
+    val formsResult = dataViewModel.formsResult.value
+
+    LaunchedEffect(formsResult) {
+        formsResult?.let {
+
+            if (it.send_sms == "Envio Correcto") {
+                Toast.makeText(context, "Código reenviado", Toast.LENGTH_SHORT).show()
+
+                // ✅ AQUI GUARDAS EL NUEVO CODIGO
+                codeResend = it.codigo ?: ""  // usa el campo real que te mande el backend
+                Log.e("SEND",codeResend)
+            } else {
+                Toast.makeText(context, "Error al reenviar", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     Log.e("Codigo recibido: ", "$codigo")
 
     LaunchedEffect(timeLeft) {
@@ -88,8 +118,10 @@ fun SmsVerificationScreen(
         }
     }
 
+
+
     Scaffold { paddingValues ->
-        Box(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.fillMaxSize().navigationBarsPadding()) {
             Image(
                 painter = painterResource(id = R.drawable.bg_app),
                 contentDescription = "Background",
@@ -102,7 +134,7 @@ fun SmsVerificationScreen(
                 contentDescription = "Logo",
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(paddingValues.calculateTopPadding())
+                    .padding(paddingValues.calculateTopPadding()+8.dp)
             )
             Column(
                 modifier = Modifier
@@ -124,10 +156,10 @@ fun SmsVerificationScreen(
 
                 Text(
                     text = "Verificar Código SMS",
-                    fontSize = titleFontSize,
+                    fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF9D2449),
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -154,13 +186,13 @@ fun SmsVerificationScreen(
                 Spacer(modifier = Modifier.height(32.dp))
 
                 Text(
-                    text = "00:${"%02d".format(timeLeft)}",
+                    text = "${"%02d".format(timeLeft / 60)}:${"%02d".format(timeLeft % 60)}",
                     fontSize = if (isSmallScreen) 16.sp else 18.sp,
                     fontWeight = FontWeight.Medium
                 )
 
                 Spacer(modifier = Modifier.weight(1f))
-
+                /*
                 if (visibility) {
                     Button(
                         onClick = {
@@ -172,10 +204,10 @@ fun SmsVerificationScreen(
                                 if (dataViewModel.formsResult.value?.send_sms == "Envio Correcto") {
                                     navController.navigate("add_pin")
                                 } else {
-                                    Toast.makeText(context, "Algo salió mal.", Toast.LENGTH_SHORT).show()
+                                    //Toast.makeText(context, "Algo salió mal 1.", Toast.LENGTH_SHORT).show()
                                 }
                             } else {
-                                Toast.makeText(context, "Algo salió mal.", Toast.LENGTH_SHORT).show()
+                                //Toast.makeText(context, "Algo salió mal 2.", Toast.LENGTH_SHORT).show()
                             }
                         },
                         modifier = Modifier
@@ -186,16 +218,91 @@ fun SmsVerificationScreen(
                             contentColor = Color.White
                         )
                     ) {
-                        Text("Reenviar Código")
+                        Text("Reenviar Código", fontSize = 24.sp)
+                    }
+                }
+                */
+
+                val formsResult = dataViewModel.formsResult.value
+
+                if (visibility) {
+                    Button(
+                        onClick = {
+
+                            scope.launch {
+
+                                if (estaBloqueado(context)) {
+                                    Toast.makeText(
+                                        context,
+                                        "Has alcanzado el límite. Intenta en 24 horas.",
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                    return@launch
+                                }
+
+                                val intentosActuales = getIntentos(context) + 1
+                                setIntentos(context, intentosActuales)
+                                Log.e("INTENTOS ACTUALES", intentosActuales.toString())
+
+                                if (intentosActuales >= 4) {
+                                    Toast.makeText(
+                                        context,
+                                        "Has alcanzado el límite de intentos. Espera 24 horas para volver a intentarlo.",
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                } else {
+                                    timeLeft = 150
+                                    visibility = false
+                                    dataViewModel.dataForms(
+                                        curp.toString(),
+                                        telefono.toString(),
+                                        contrasena.toString()
+                                    )
+                                }
+                            }
+                        }
+                        ,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF9D2449),
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Text("Reenviar Código", fontSize = 24.sp)
                     }
                 }
 
+                LaunchedEffect(formsResult) {
+                    formsResult?.let {
+                        if (it.send_sms == "Envio Correcto") {
+                            Toast.makeText(context, "Código reenviado", Toast.LENGTH_SHORT).show()
+                        } else {
+                            Toast.makeText(context, "Error al reenviar", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
                 Button(
                     onClick = {
+                        Log.e("DATA NEW CODE", codeResend)
                         if (codigo != null) {
                             if (codigo.trim() == code.trim()) {
                                 navController.navigate("add_pin")
-                            } else {
+                                scope.launch {
+                                    resetIntentos(context)
+                                }
+
+
+                            } else if(codeResend.trim() == code.trim()) {
+                                navController.navigate("add_pin")
+                                scope.launch {
+                                    resetIntentos(context)
+                                }
+
+
+
+                            }else{
                                 show_dialog = true
                             }
                         }
@@ -209,10 +316,10 @@ fun SmsVerificationScreen(
                         contentColor = Color.White
                     )
                 ) {
-                    Text("Verificar")
+                    Text("Verificar",fontSize = 24.sp)
                 }
 
-                Spacer(modifier = Modifier.height(32.dp))
+                Spacer(modifier = Modifier.height(12.dp))
             }
         }
     }
@@ -231,47 +338,56 @@ fun OtpInputField(
 ) {
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
-    val configuration = LocalConfiguration.current
-    val screenWidth = configuration.screenWidthDp.dp
 
-    // Calcular tamaño de las cajas según el ancho de pantalla
-    val boxSize = when {
-        screenWidth < 360.dp -> 60.dp  // Pantallas pequeñas
-        screenWidth < 400.dp -> 68.dp  // Pantallas medianas pequeñas
-        screenWidth < 600.dp -> 72.dp  // Pantallas medianas
-        else -> 80.dp                   // Pantallas grandes/tablets
-    }
-
-    val spacing = when {
-        screenWidth < 360.dp -> 8.dp
-        screenWidth < 400.dp -> 10.dp
-        else -> 12.dp
-    }
-
-    val fontSize = when {
-        screenWidth < 360.dp -> 28.sp
-        screenWidth < 400.dp -> 30.sp
-        else -> 32.sp
-    }
-
-    Row(
-        modifier = Modifier.fillMaxWidth(0.9f),
-        horizontalArrangement = Arrangement.spacedBy(spacing, Alignment.CenterHorizontally)
+    // 🎯 Usando BoxWithConstraints para obtener el ancho real disponible
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
     ) {
-        repeat(4) { index ->
-            OtpDigitBox(
-                digit = otpValue.getOrNull(index)?.toString() ?: "",
-                isFocused = index == otpValue.length,
-                onClick = {
-                    focusRequester.requestFocus()
-                    keyboardController?.show()
-                },
-                boxSize = boxSize,
-                fontSize = fontSize
-            )
+        val availableWidth = maxWidth
+
+        // 📐 Cálculo inteligente basado en el ancho disponible
+        // Formula: ancho_disponible = (4 * boxSize) + (3 * spacing) + margen
+        val totalSpacing = 3
+        val spacingRatio = 0.03f // 3% del ancho para cada espacio
+        val spacingValue = (availableWidth.value * spacingRatio).coerceIn(6f, 16f)
+        val spacing = spacingValue.dp
+
+        // Calcular el tamaño de caja óptimo
+        val totalSpacingWidth = spacing * totalSpacing
+        val boxSizeValue = ((availableWidth.value - totalSpacingWidth.value) / 4).coerceIn(50f, 95f)
+        val boxSize = boxSizeValue.dp
+
+        // 🔤 Ajustar fontSize proporcionalmente al tamaño de la caja
+        val fontSizeValue = (boxSizeValue * 0.42f).coerceIn(22f, 38f)
+        val fontSize = fontSizeValue.sp
+
+        // 🎨 Radio de esquinas proporcional
+        val cornerRadiusValue = (boxSizeValue * 0.2f).coerceIn(8f, 18f)
+        val cornerRadius = cornerRadiusValue.dp
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(spacing, Alignment.CenterHorizontally)
+        ) {
+            repeat(4) { index ->
+                OtpDigitBox(
+                    digit = otpValue.getOrNull(index)?.toString() ?: "",
+                    isFocused = index == otpValue.length,
+                    onClick = {
+                        focusRequester.requestFocus()
+                        keyboardController?.show()
+                    },
+                    boxSize = boxSize,
+                    fontSize = fontSize,
+                    cornerRadius = cornerRadius
+                )
+            }
         }
     }
 
+    // TextField invisible para capturar el input
     BasicTextField(
         value = otpValue,
         onValueChange = onOtpChange,
@@ -303,17 +419,26 @@ fun OtpDigitBox(
     isFocused: Boolean,
     onClick: () -> Unit,
     boxSize: androidx.compose.ui.unit.Dp = 72.dp,
-    fontSize: TextUnit = 32.sp
+    fontSize: TextUnit = 32.sp,
+    cornerRadius: androidx.compose.ui.unit.Dp = 16.dp
 ) {
+    // 🎯 Calcular grosor del borde proporcionalmente
+    val borderWidthValue = if (isFocused) {
+        (boxSize.value * 0.04f).coerceIn(2f, 4f)
+    } else {
+        (boxSize.value * 0.015f).coerceIn(1f, 2f)
+    }
+    val borderWidth = borderWidthValue.dp
+
     Box(
         modifier = Modifier
             .size(boxSize)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(cornerRadius))
             .background(Color.White)
             .border(
-                width = if (isFocused) 3.dp else 1.dp,
+                width = borderWidth,
                 color = if (isFocused) Color(0xFF9D2449) else Color.LightGray,
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(cornerRadius)
             )
             .clickable { onClick() },
         contentAlignment = Alignment.Center
@@ -321,7 +446,8 @@ fun OtpDigitBox(
         Text(
             text = digit,
             fontSize = fontSize,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
+            color = Color(0xFF1A1A1A)
         )
     }
 }

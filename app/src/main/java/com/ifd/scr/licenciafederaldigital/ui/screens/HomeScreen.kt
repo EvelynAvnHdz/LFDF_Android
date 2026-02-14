@@ -15,8 +15,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.ui.graphics.Color
@@ -28,6 +30,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,9 +47,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import com.ifd.scr.licenciafederaldigital.ui.dialogs.DialogTerminosCondiciones
+import com.ifd.scr.licenciafederaldigital.ui.dialogs.MaxAttemptsDialog
 import com.ifd.scr.licenciafederaldigital.util.Constants
 import com.ifd.scr.licenciafederaldigital.util.NetworkUtils
 import com.ifd.scr.licenciafederaldigital.util.UserPrefs
+import com.ifd.scr.licenciafederaldigital.util.UserPrefs.getIntentos
+import com.ifd.scr.licenciafederaldigital.util.UserPrefs.setIntentos
+import com.ifd.scr.licenciafederaldigital.util.UserPrefs.verificarBloqueo
 import com.ifd.scr.licenciafederaldigital.viewmodel.DataViewModel
 import mx.sct.licencia.R
 
@@ -55,6 +62,8 @@ fun HomeScreen(navController: NavController) {
 
     val appContext = LocalContext.current.applicationContext
     var showDialog by remember { mutableStateOf(false) }
+
+    var itemAdd by remember { mutableStateOf(false) }
     val context = LocalContext.current
 
     val termsAccepted by UserPrefs.isTermsAccepted(appContext).collectAsState(initial = false)
@@ -73,6 +82,27 @@ fun HomeScreen(navController: NavController) {
                 Toast.LENGTH_LONG
             ).show()
         }
+    }
+
+    val scope = rememberCoroutineScope()
+
+    var enableButton by remember { mutableStateOf(false) }
+
+
+    LaunchedEffect(Unit) {
+        verificarBloqueo(context)
+        val intentosActuales = getIntentos(context)
+        Log.e("INTENTOS ACTUALES", intentosActuales.toString())
+        if(intentosActuales >= 4){
+            itemAdd = true
+        }else{
+            enableButton = true
+        }
+
+
+            UserPrefs.clearLicenciaScan(context)
+            Log.d("DataStore", "Licencia escaneada borrada al iniciar")
+
     }
 
 
@@ -120,11 +150,12 @@ fun HomeScreen(navController: NavController) {
             Spacer(modifier = Modifier.height(32.dp))
             OutlinedButton(
                 modifier = Modifier.fillMaxWidth(),
-                onClick = { navController.navigate("download_license") }
+                onClick = { navController.navigate("download_license") },
+                enabled = enableButton,
             ) {
                 Text(
                     stringResource(id = R.string.button_download_license),
-                    color = Color.White, fontSize = 18.sp
+                    color = Color.White, fontSize = 24.sp
                 )
             }
             Spacer(modifier = Modifier.height(16.dp))
@@ -137,6 +168,9 @@ fun HomeScreen(navController: NavController) {
             onReject = {}
         )
     }
+    if(itemAdd){
+        MaxAttemptsDialog()
+    }
 }
 @Composable
 fun FooterWithFab(navController: NavController) {
@@ -146,7 +180,9 @@ fun FooterWithFab(navController: NavController) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(colorResource(id = R.color.main_color))
+            .navigationBarsPadding()
+            .background(colorResource(id = R.color.main_color)
+            )
     ) {
         Box(
             modifier = Modifier
@@ -178,7 +214,7 @@ fun FooterWithFab(navController: NavController) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(8.dp, bottom = 32.dp)
+
         ) {
             val context = LocalContext.current
             Text(
@@ -204,7 +240,9 @@ fun FooterWithFab(navController: NavController) {
             )
         }
     }
+
 }
+
 
 
 @Preview(showBackground = true)

@@ -28,7 +28,6 @@ data class responseForms(
     val apellidop: String,
     val apellidom: String,
     val correo: String
-
 )
 
 
@@ -154,12 +153,17 @@ data class ObsModel(
 
 data class UserJWT(
         val nombre: String,
-        val appellidop: String,
-        val appellidom: String,
+        val apellidop: String,
+        val apellidom: String,
         )
 
 
 data class ErrorResponse(
     val errors: Map<String, String>
+)
+
+data class UserInfoData(
+    val curp: String,
+    val expediente: String
 )
 

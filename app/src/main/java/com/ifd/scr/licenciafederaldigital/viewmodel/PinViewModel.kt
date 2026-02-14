@@ -6,31 +6,39 @@ import androidx.lifecycle.viewModelScope
 import com.ifd.scr.licenciafederaldigital.data.database.AppDatabase
 import com.ifd.scr.licenciafederaldigital.data.database.dao.UserDao
 import com.ifd.scr.licenciafederaldigital.data.database.entity.UserEntity
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-class PinViewModel(
-    private val userDao: UserDao
-) : ViewModel() {
-    private val _pin = MutableStateFlow("")
-    val pin: StateFlow<String> = _pin.asStateFlow()
+class PinViewModel(private val userDao: UserDao) : ViewModel() {
 
-    fun updatePin(newPin: String) {
-        _pin.value = newPin
+    // ✅ MODIFICAR: Debe retornar el ID del usuario insertado
+    suspend fun insertInitialUser(user: UserEntity): Long {
+        return withContext(Dispatchers.IO) {
+            userDao.insertUser(user)
+        }
     }
 
-    fun insertInitialUser(userInfo:UserEntity) {
-        viewModelScope.launch {
-            userDao.insertUser(userInfo)
+    fun updatePin(userId: Int, newPin: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            userDao.updatePin(userId, newPin)
+        }
+    }
+
+    suspend fun loginWithPin(pin: String): UserEntity? {
+        return withContext(Dispatchers.IO) {
+            userDao.loginWithPin(pin)
+        }
+    }
+
+    suspend fun getUser(): UserEntity? {
+        return withContext(Dispatchers.IO) {
+            userDao.getUser()
         }
     }
 }
 
-class AddPinViewModelFactory(
-    private val database: AppDatabase
-) : ViewModelProvider.Factory {
+class AddPinViewModelFactory(private val database: AppDatabase) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(PinViewModel::class.java)) {
             @Suppress("UNCHECKED_CAST")

@@ -60,4 +60,39 @@ interface LicenseDao {
     LIMIT 1
 """)
     fun getLicenseWithMedia(userId: String): Flow<LicenseWithMedia?>
+
+    @Query("DELETE FROM licenses") // Borra todos los registros
+    suspend fun deleteAll()
+
+    @Query("DELETE FROM sqlite_sequence WHERE name='licenses'") // Reinicia el autoincrement
+    suspend fun resetAutoIncrement()
+
+    // Licenses
+    @Query("DELETE FROM licenses")
+    suspend fun deleteAllLicenses()
+
+    @Query("DELETE FROM sqlite_sequence WHERE name='licenses'")
+    suspend fun resetLicenseAutoIncrement()
+
+    // Media
+    @Query("DELETE FROM media")
+    suspend fun deleteAllMedia()
+
+    @Query("DELETE FROM sqlite_sequence WHERE name='media'")
+    suspend fun resetMediaAutoIncrement()
+
+    // Remarks
+    @Query("DELETE FROM remarks")
+    suspend fun deleteAllRemarks()
+
+    @Query("DELETE FROM sqlite_sequence WHERE name='remarks'")
+    suspend fun resetRemarksAutoIncrement()
+
+    // User
+    @Query("DELETE FROM user")
+    suspend fun deleteAllUsers()
+
+    @Query("DELETE FROM sqlite_sequence WHERE name='user'")
+    suspend fun resetUserAutoIncrement()
+
 }

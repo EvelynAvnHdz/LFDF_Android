@@ -11,118 +11,110 @@ import com.ifd.scr.licenciafederaldigital.data.database.entity.MediaEntity
 import com.ifd.scr.licenciafederaldigital.data.database.entity.RemarkEntity
 import com.ifd.scr.licenciafederaldigital.data.database.relation.LicenseWithMedia
 import com.ifd.scr.licenciafederaldigital.data.model.Media
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-class LicenseViewModel(private val licenseDao: LicenseDao): ViewModel() {
+class LicenseViewModel(private val licenseDao: LicenseDao) : ViewModel() {
 
     private val _localLicenseWithMedia = MutableStateFlow<LicenseWithMedia?>(null)
-    val localLicenseWithMedia: StateFlow<LicenseWithMedia?> = _localLicenseWithMedia.asStateFlow()
+    val localLicenseWithMedia: StateFlow<LicenseWithMedia?> = _localLicenseWithMedia
 
-    private val _localLicense = MutableStateFlow<LicenseEntity?>(null)
-    val localLicense: StateFlow<LicenseEntity?> = _localLicense.asStateFlow()
-
-    private val _localMedia = MutableStateFlow<List<MediaEntity>?>(null)
-    val localMedia: StateFlow<List<MediaEntity>?> = _localMedia.asStateFlow()
-
+    // ✅ AGREGAR: StateFlow para remarks
     private val _localRemarks = MutableStateFlow<List<RemarkEntity>?>(null)
-    val localRemarks: StateFlow<List<RemarkEntity>?> = _localRemarks.asStateFlow()
+    val localRemarks: StateFlow<List<RemarkEntity>?> = _localRemarks
 
-    fun saveLicense(license: LicenseEntity) {
-        viewModelScope.launch {
+    suspend fun saveLicense(license: LicenseEntity): Long {
+        return withContext(Dispatchers.IO) {
             try {
-                licenseDao.insertLicense(license)
-                _localLicense.value = license
-                Log.e("LICENCIA", "Licencia guardada/actualizada: ${license.nombre}")
+                val licenseId = licenseDao.insertLicense(license)
+                Log.d("LICENSE_SAVE", "Licencia guardada con ID: $licenseId")
+                licenseId
             } catch (e: Exception) {
                 Log.e("ERROR", "Error al guardar licencia: ${e.message}", e)
+                throw e
             }
         }
     }
 
-    fun saveMedia(media: Media) {
-        viewModelScope.launch {
+    suspend fun saveMedia(media: Media, licenseId: Long) {
+        withContext(Dispatchers.IO) {
             try {
                 val mediaEntities = listOf(
                     MediaEntity(
+                        id = 0,
                         name = "image",
-                        mime = media.image.mime,
                         value = media.image.base64,
-                        license_id = 1
+                        mime = media.image.mime,
+                        license_id = licenseId.toInt()
                     ),
                     MediaEntity(
+                        id = 0,
                         name = "firma",
-                        mime = media.firma.mime,
                         value = media.firma.base64,
-                        license_id = 1
+                        mime = media.firma.mime,
+                        license_id = licenseId.toInt()
                     )
                 )
 
                 licenseDao.insertMedia(mediaEntities)
-                Log.e("MEDIA", "Media guardada: ${mediaEntities.size} elementos")
+                Log.d("MEDIA_SAVE", "Media guardada exitosamente para licenseId: $licenseId")
             } catch (e: Exception) {
                 Log.e("ERROR", "Error al guardar media: ${e.message}", e)
+                throw e
             }
         }
     }
 
-    fun saveRemarks(remarks: List<RemarkEntity>) {
-        viewModelScope.launch {
+    suspend fun saveRemarks(remarks: List<RemarkEntity>) {
+        withContext(Dispatchers.IO) {
             try {
                 licenseDao.insertRemarks(remarks)
-                Log.e("REMARKS", "Remarks guardadas: ${remarks.size} elementos")
+                Log.d("REMARKS_SAVE", "Remarks guardados exitosamente: ${remarks.size}")
             } catch (e: Exception) {
                 Log.e("ERROR", "Error al guardar remarks: ${e.message}", e)
+                throw e
             }
         }
     }
-
 
     fun loadLocalLicense(userId: Int) {
         viewModelScope.launch {
-            try {
-                val licenseWithMedia = licenseDao.getLicenseWithMedia(userId.toString()).first()
-
+            licenseDao.getLicenseWithMedia(userId.toString()).collect { licenseWithMedia ->
                 _localLicenseWithMedia.value = licenseWithMedia
-                _localLicense.value = licenseWithMedia?.license
-                _localMedia.value = licenseWithMedia?.media
-
                 Log.e("LOCAL_LICENSE", "Licencia cargada: ${licenseWithMedia?.license?.nombre}")
                 Log.e("LOCAL_MEDIA", "Media cargada: ${licenseWithMedia?.media?.size ?: 0} elementos")
-
-
-                licenseWithMedia?.media?.forEach { mediaItem ->
-                    Log.e("MEDIA_ITEM", "Name: ${mediaItem.name}, Mime: ${mediaItem.mime}, Value length: ${mediaItem.value?.length}")
-                }
-
-            } catch (e: Exception) {
-                Log.e("ERROR", "Error al cargar licencia local: ${e.message}", e)
-                _localLicenseWithMedia.value = null
-                _localLicense.value = null
-                _localMedia.value = null
             }
         }
     }
 
+    // ✅ AGREGAR: Función para cargar remarks
     fun loadLocalRemarks(licenseId: Int) {
         viewModelScope.launch {
-            try {
-                val remarks = licenseDao.getRemarksByLicenseId(licenseId).first()
+            licenseDao.getRemarksByLicenseId(licenseId).collect { remarks ->
                 _localRemarks.value = remarks
                 Log.e("LOCAL_REMARKS", "Remarks cargadas: ${remarks.size} elementos")
-            } catch (e: Exception) {
-                Log.e("ERROR", "Error al cargar remarks: ${e.message}", e)
-                _localRemarks.value = null
             }
         }
     }
 
-    class LicenseViewModelFactory(
-        private val database: AppDatabase
-    ) : ViewModelProvider.Factory {
+    suspend fun resetDatabaseCompletely() {
+        // Borra todas las tablas
+        licenseDao.deleteAllRemarks()
+        licenseDao.deleteAllMedia()
+        licenseDao.deleteAllLicenses()
+        licenseDao.deleteAllUsers()
+
+        // Reinicia autoincrementos
+        licenseDao.resetRemarksAutoIncrement()
+        licenseDao.resetMediaAutoIncrement()
+        licenseDao.resetLicenseAutoIncrement()
+        licenseDao.resetUserAutoIncrement()
+    }
+
+    class LicenseViewModelFactory(private val database: AppDatabase) : ViewModelProvider.Factory {
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             if (modelClass.isAssignableFrom(LicenseViewModel::class.java)) {
                 @Suppress("UNCHECKED_CAST")

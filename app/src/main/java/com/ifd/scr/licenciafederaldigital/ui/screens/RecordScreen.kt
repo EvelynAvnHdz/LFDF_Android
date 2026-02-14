@@ -2,6 +2,7 @@ package com.ifd.scr.licenciafederaldigital.ui.screens
 
 import android.util.Log
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -19,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -53,6 +55,12 @@ fun ExpedienteScreen(navController: NavHostController) {
     val error by dataViewModel.error.collectAsState()
 
     val isButtonEnabled = expedienteNumber.isNotEmpty() && !isLoading
+
+
+    BackHandler(enabled = true) {
+
+    }
+
 
     // Observar el resultado de la licencia
     LaunchedEffect(licenseData) {
@@ -93,7 +101,7 @@ fun ExpedienteScreen(navController: NavHostController) {
     }
 
     Scaffold { padding ->
-        Box(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.fillMaxSize().navigationBarsPadding()) {
             Image(
                 painter = painterResource(id = R.drawable.bg_app),
                 contentDescription = "Background",
@@ -115,14 +123,14 @@ fun ExpedienteScreen(navController: NavHostController) {
                 Spacer(modifier = Modifier.height(40.dp))
                 Text(
                     text = "Ingresa tu Número de",
-                    fontSize = 26.sp,
+                    fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                     color = Color(0xFF9D2449)
                 )
                 Text(
                     text = "Expediente Médico",
-                    fontSize = 26.sp,
+                    fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                     color = Color(0xFF9D2449)
@@ -163,6 +171,7 @@ fun ExpedienteScreen(navController: NavHostController) {
                             color = Color(0xFFD1D5DB)
                         )
                     },
+                    textStyle = TextStyle(fontSize = 24.sp),
                     isError = showError,
                     supportingText = {
                         if (showError) {
@@ -255,7 +264,7 @@ fun ExpedienteScreen(navController: NavHostController) {
                     } else {
                         Text(
                             text = "Siguiente",
-                            fontSize = 16.sp
+                            fontSize = 24.sp
                         )
                     }
                 }

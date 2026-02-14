@@ -8,10 +8,13 @@ import com.ifd.scr.licenciafederaldigital.data.model.LicenciaResponse
 import com.ifd.scr.licenciafederaldigital.data.model.LoginDataModel
 import com.ifd.scr.licenciafederaldigital.data.model.SignUpUser
 import com.ifd.scr.licenciafederaldigital.data.model.TermsModels
+import com.ifd.scr.licenciafederaldigital.data.model.UserInfoData
+import com.ifd.scr.licenciafederaldigital.data.model.UserJWT
 import com.ifd.scr.licenciafederaldigital.data.model.responseForms
 import com.ifd.scr.licenciafederaldigital.data.remote.ApiService
 import com.ifd.scr.licenciafederaldigital.data.remote.RetrofitClient
 import com.ifd.scr.licenciafederaldigital.data.repository.DataRepository
+import com.ifd.scr.licenciafederaldigital.util.UserPrefs
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -35,6 +38,13 @@ class DataViewModel: ViewModel() {
     private val _formsResult = MutableStateFlow<responseForms?>(null)
     val     formsResult: StateFlow<responseForms?> = _formsResult
 
+    private val _licenceResult = MutableStateFlow<LicenciaResponse?>(null)
+    val     licenceResult: StateFlow<LicenciaResponse?> = _licenceResult
+
+    private val _token = MutableStateFlow<String?>(null)
+    val token: StateFlow<String?> = _token.asStateFlow()
+
+
 
 
     private val _error = MutableStateFlow<String>("")
@@ -43,8 +53,7 @@ class DataViewModel: ViewModel() {
     private val _validationErrors = MutableStateFlow<Map<String, String>>(emptyMap())
     val validationErrors: StateFlow<Map<String, String>> = _validationErrors
 
-    private val _licenceResult = MutableStateFlow<LicenciaResponse?>(null)
-    val licenceResult: StateFlow<LicenciaResponse?> = _licenceResult.asStateFlow()
+
 
     // Nuevo StateFlow para manejar estados
     private val _loadState = MutableStateFlow<LicenseLoadState>(LicenseLoadState.Idle)
@@ -236,6 +245,112 @@ fun getLicense(password: String, expedienteMedico: String?) {
     fun clearLicenceResult() {
         _licenceResult.value = null
     }
+
+    fun getToken(curp: String, expediente: String) {
+        viewModelScope.launch {
+            try {
+                _loading.value = true
+                _error.value = ""
+
+                val response = repository.getToken(
+                    UserInfoData(curp, expediente)
+                )
+
+                _token.value = response.token
+
+                Log.e("TOKEN RECIBIDO", response.token)
+
+            } catch (e: Exception) {
+                _token.value = null
+                _error.value = e.message ?: "Error al obtener token"
+                Log.e("ERROR TOKEN", e.message.toString())
+            } finally {
+                _loading.value = false
+            }
+        }
+    }
+/*
+    fun validJWT(userJWT: UserJWT) {
+        viewModelScope.launch {
+            try {
+                _licenceResult.value = null
+                val tokenActual = _token.value
+
+                if (tokenActual.isNullOrEmpty()) {
+                    _error.value = "No hay token disponible"
+                    return@launch
+                }
+
+                _loading.value = true
+
+
+                val response = repository.validJWT(
+                    "Bearer $tokenActual",
+                    userJWT
+                )
+
+                _licenceResult.value = response
+
+                Log.e("JWT VALIDADO", response.toString())
+
+            } catch (e: Exception) {
+                _formsResult.value = null
+                _error.value = e.message ?: "Error al validar JWT"
+                Log.e("ERROR JWT", e.message.toString())
+            } finally {
+
+            }
+        }
+    }
+    */
+fun validJWT(userJWT: UserJWT) {
+    viewModelScope.launch {
+
+        val tokenActual = _token.value
+
+        if (tokenActual.isNullOrEmpty()) {
+            _error.value = "No hay token disponible"
+            return@launch
+        }
+
+        try {
+            // 🔥 1 limpiar estado anterior
+            _error.value = ""
+            _licenceResult.value = null
+
+            // 🔥 2 activar loading
+            _loading.value = true
+
+            // 🔥 3 llamada API
+            val response = repository.validJWT(
+                "Bearer $tokenActual",
+                userJWT
+            )
+
+            // 🔥 4 pequeña pausa opcional para forzar recomposición visual
+            // delay(100)
+
+            // 🔥 5 guardar nueva info
+            _licenceResult.value = response
+
+            Log.e("JWT VALIDADO", response.toString())
+
+
+
+
+        } catch (e: Exception) {
+            _licenceResult.value = null
+            _error.value = e.message ?: "Error al validar JWT"
+            Log.e("ERROR JWT", e.message.toString())
+
+        } finally {
+            // 🔥 6 apagar loading SIEMPRE
+            _loading.value = false
+        }
+    }
+}
+
+
 
 }
 // Estado para manejar la carga de licencia
