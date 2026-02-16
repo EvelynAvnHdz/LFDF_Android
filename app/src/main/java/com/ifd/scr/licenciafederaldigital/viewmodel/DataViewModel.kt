@@ -44,6 +44,9 @@ class DataViewModel: ViewModel() {
     private val _token = MutableStateFlow<String?>(null)
     val token: StateFlow<String?> = _token.asStateFlow()
 
+    val _response = MutableStateFlow<Boolean>(true)
+    val response: StateFlow<Boolean> = _response
+
 
 
 
@@ -341,6 +344,7 @@ fun validJWT(userJWT: UserJWT) {
         } catch (e: Exception) {
             _licenceResult.value = null
             _error.value = e.message ?: "Error al validar JWT"
+            _response.value = false
             Log.e("ERROR JWT", e.message.toString())
 
         } finally {
@@ -349,6 +353,8 @@ fun validJWT(userJWT: UserJWT) {
         }
     }
 }
+
+
 
 
 

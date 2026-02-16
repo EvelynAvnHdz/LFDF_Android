@@ -56,7 +56,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import mx.sct.licencia.getProtocol
 import android.app.Activity
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import com.ifd.scr.licenciafederaldigital.ui.dialogs.ErrorInfoDialog
 
 // Data class para parsear el protocolo escaneado
 data class ScannedLicenseData(
@@ -137,6 +139,7 @@ fun RailwayLicenseScreen(
     val database: AppDatabase = AppDatabase.getDatabase(LocalContext.current)
     val dataViewModel: DataViewModel = viewModel()
     val licenseData by dataViewModel.licenceResult.collectAsState()
+    val response by dataViewModel.response.collectAsState()
     val loadState by dataViewModel.loadState.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -161,6 +164,7 @@ fun RailwayLicenseScreen(
     var dataStoreLicense by remember { mutableStateOf<com.ifd.scr.licenciafederaldigital.data.model.Licencia?>(null) }
     var hasCheckedDataStore by remember { mutableStateOf(false) }
     val activity = LocalContext.current as Activity
+    var showDialog by remember { mutableStateOf(false) }
     BackHandler {
         activity.finishAffinity()
     }
@@ -211,6 +215,13 @@ fun RailwayLicenseScreen(
 
         // Observar el token y ejecutar segunda petición cuando esté disponible
         val token by dataViewModel.token.collectAsState()
+        LaunchedEffect(response) {
+            Log.e("Response Valid", response.toString())
+            if (response == false) {
+
+                showDialog = true
+            }
+        }
         LaunchedEffect(token, localLicense, dataStoreLicense) {
             if (token != null && token!!.isNotEmpty() && scannedData != null && localLicense == null && dataStoreLicense == null) {
                 try {
@@ -219,6 +230,8 @@ fun RailwayLicenseScreen(
 
                     Log.e("Apellido P", scannedData!!.apellidoPaterno.toString())
                     Log.e("Apellido M", scannedData!!.apellidoMaterno.toString())
+
+
                     dataViewModel.validJWT(
                         userJWT = UserJWT(
                             nombre = scannedData!!.nombre.toString(),
@@ -226,6 +239,8 @@ fun RailwayLicenseScreen(
                             apellidom = scannedData!!.apellidoMaterno
                         )
                     )
+
+
 
                 } catch (e: Exception) {
                     Log.e("ScannedDataAPI", "Error al obtener licencia: ${e.message}")
@@ -253,6 +268,7 @@ fun RailwayLicenseScreen(
 
     // Validar transporte == 3 desde licenseData o dataStoreLicense
     LaunchedEffect(licenseData, dataStoreLicense) {
+
         val transporte = when {
             licenseData != null -> licenseData!!.licencia.transporte
             dataStoreLicense != null -> dataStoreLicense!!.transporte
@@ -1388,7 +1404,18 @@ fun RailwayLicenseScreen(
             }
         }
     }
+
+    if(showDialog == true){
+        BackHandler(enabled = true) {
+
+        }
+        ErrorInfoDialog(
+            showDialog = showDialog,
+            navController = navController
+        )
+    }
 }
+
 
 @Composable
 fun InfoRow(label: String, value: String) {
