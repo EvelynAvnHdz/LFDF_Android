@@ -39,9 +39,9 @@ import com.ifd.scr.licenciafederaldigital.util.LZString
 import com.ifd.scr.licenciafederaldigital.util.LZStringJS
 import com.ifd.scr.licenciafederaldigital.util.UserPrefs
 import com.ifd.scr.licenciafederaldigital.viewmodel.LicenseViewModel
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import mx.sct.licencia.R
+import mx.sct.licencia.ScanQR
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -50,7 +50,6 @@ import java.util.Locale
 fun QRCodeView(
     navController: NavHostController,
 ) {
-
     val context = LocalContext.current
     val database = AppDatabase.getDatabase(context)
 
@@ -58,41 +57,56 @@ fun QRCodeView(
         factory = LicenseViewModel.LicenseViewModelFactory(database)
     )
     val activity = LocalContext.current as Activity
+
     val localLicenseWithMedia by licenseViewModel.localLicenseWithMedia.collectAsState()
-    var dataStoreLicense by remember { mutableStateOf<Licencia?>(null) }
+    val dataStoreLicense by UserPrefs.getLicenciaScan(context).collectAsState(initial = null)
+    val dataStoreTime by UserPrefs.getTime(context).collectAsState(initial = "")
 
-    var currentTime by remember { mutableStateOf(getCurrentTime()) }
-    val currentDate = remember { getCurrentDate() }
-
-    LaunchedEffect(Unit) {
-        licenseViewModel.loadLocalLicense(userId = 1)
-
-        // Si no hay datos en BD local, cargar desde DataStore
-        delay(500) // Esperar un momento para que cargue la BD local
-        if (localLicenseWithMedia == null) {
-            Log.d("QR_DEBUG", "No hay datos en BD local, cargando desde DataStore...")
-            dataStoreLicense = UserPrefs.getLicenciaScan(context).first()
-            Log.d("QR_DEBUG", "DataStore license: $dataStoreLicense")
-        }
-
-        while (true) {
-            currentTime = getCurrentTime()
-            delay(60_000)
-        }
+    val currentDate by remember(dataStoreTime) {
+        derivedStateOf { parseDateFromDataStore(dataStoreTime) }
+    }
+    val currentTime by remember(dataStoreTime) {
+        derivedStateOf { parseTimeFromDataStore(dataStoreTime) }
     }
 
+    val scope = rememberCoroutineScope()
 
+    LaunchedEffect(Unit) {
+        UserPrefs.clearUpdate(context)
+        UserPrefs.setUpdate(context, "2")
+        licenseViewModel.loadLocalLicense(userId = 1)
+    }
 
+    // Determina la fuente del QR
+    val isFromDataStore = dataStoreLicense != null
+
+    val protocol: String? = when {
+        dataStoreLicense != null -> {
+            Log.d("QR_DEBUG", "Generando QR desde DATASTORE")
+            scope.launch { UserPrefs.clearTime(context) }
+            generateQRDataPipeFormatFromDataStore(dataStoreLicense!!)
+        }
+        localLicenseWithMedia != null -> {
+            Log.d("QR_DEBUG", "Generando QR desde BD LOCAL")
+            generateQRDataPipeFormat(localLicenseWithMedia!!.license)
+        }
+        else -> null
+    }
 
     Scaffold(
         bottomBar = { BottomBar(navController) },
         modifier = Modifier.fillMaxSize()
     ) { paddingValues ->
+
         BackHandler {
             activity.finishAffinity()
         }
 
-        Box(modifier = Modifier.fillMaxSize().navigationBarsPadding()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .navigationBarsPadding()
+        ) {
 
             Image(
                 painter = painterResource(id = R.drawable.bg_app),
@@ -101,8 +115,7 @@ fun QRCodeView(
                 modifier = Modifier.fillMaxSize()
             )
 
-            if (localLicenseWithMedia == null && dataStoreLicense == null) {
-
+            if (protocol == null) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -117,18 +130,7 @@ fun QRCodeView(
                         color = Color(0xFF9D2449)
                     )
                 }
-
             } else {
-
-                // Generar protocolo desde BD local o DataStore
-                val protocol = if (localLicenseWithMedia != null) {
-                    Log.d("QR_DEBUG", "Generando QR desde BD LOCAL")
-                    generateQRDataPipeFormat(localLicenseWithMedia!!.license)
-                } else {
-                    Log.d("QR_DEBUG", "Generando QR desde DATASTORE")
-                    generateQRDataPipeFormatFromDataStore(dataStoreLicense!!)
-                }
-
                 val qrPayload = compressQRData(protocol)
 
                 Log.d("QR_DEBUG", "PROTOCOLO PLANO:\n$protocol")
@@ -139,11 +141,11 @@ fun QRCodeView(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(paddingValues),
+                        .padding(paddingValues)
+                        .verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-
                     Image(
                         bitmap = qrBitmap.asImageBitmap(),
                         contentDescription = "Código QR",
@@ -152,38 +154,67 @@ fun QRCodeView(
 
                     Spacer(modifier = Modifier.height(24.dp))
 
-                    Text(
-                        text = currentDate,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 22.sp,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Text(
-                        text = "Fecha última conexión",
-                        color = Color(0xFF9D2449)
-                    )
+                    // Solo muestra fecha y hora si viene de BD local y hay datos
+                    if (!isFromDataStore && currentDate.isNotEmpty()) {
+                        Text(
+                            text = currentDate,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 22.sp,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Text(
+                            text = "Fecha última conexión",
+                            color = Color(0xFF9D2449)
+                        )
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
 
-                    Text(
-                        text = currentTime,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 22.sp,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Text(
-                        text = "Hora de última conexión",
-                        color = Color(0xFF9D2449)
-                    )
+                        Text(
+                            text = currentTime,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 22.sp,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Text(
+                            text = "Hora de última conexión",
+                            color = Color(0xFF9D2449)
+                        )
 
-                    Spacer(modifier = Modifier.height(24.dp))
+                        Spacer(modifier = Modifier.height(24.dp))
+                    }
                 }
             }
         }
     }
 }
+
+// ─── Funciones de parseo de fecha/hora desde DataStore ───────────────────────
+
+fun parseTimeFromDataStore(dateTimeString: String?): String {
+    if (dateTimeString.isNullOrEmpty()) return ""
+    return try {
+        val sdf = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
+        val date = sdf.parse(dateTimeString) ?: return ""
+        SimpleDateFormat("HH:mm", Locale.getDefault()).format(date)
+    } catch (e: Exception) {
+        ""
+    }
+}
+
+fun parseDateFromDataStore(dateTimeString: String?): String {
+    if (dateTimeString.isNullOrEmpty()) return ""
+    return try {
+        val sdf = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
+        val date = sdf.parse(dateTimeString) ?: return ""
+        SimpleDateFormat("d MMMM yyyy", Locale("es", "ES")).format(date)
+    } catch (e: Exception) {
+        ""
+    }
+}
+
+// ─── GenerateQRScreen ─────────────────────────────────────────────────────────
 
 @Composable
 fun GenerateQRScreen(navController: NavHostController) {
@@ -334,7 +365,7 @@ fun GenerateQRScreen(navController: NavHostController) {
                             Spacer(modifier = Modifier.height(16.dp))
 
                             Text(
-                                text = "✓ Compatible con ScanQR",
+                                text = "Compatible con ScanQR",
                                 color = Color(0xFF4CAF50),
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold
@@ -380,6 +411,8 @@ fun GenerateQRScreen(navController: NavHostController) {
         }
     }
 }
+
+// ─── Funciones de generación de QR ───────────────────────────────────────────
 
 fun generateCompatibleQR(
     protocol: String,
@@ -452,7 +485,8 @@ fun getSampleProtocol(): String {
     }
 }
 
-// Función para generar protocolo desde LicenseEntity (BD Local)
+// ─── Funciones de generación de protocolo ────────────────────────────────────
+
 fun generateQRDataPipeFormat(license: LicenseEntity): String {
     fun String?.safe() = this ?: ""
 
@@ -486,7 +520,6 @@ fun generateQRDataPipeFormat(license: LicenseEntity): String {
     }
 }
 
-// Nueva función para generar protocolo desde Licencia (DataStore)
 fun generateQRDataPipeFormatFromDataStore(license: Licencia): String {
     fun String?.safe() = this ?: ""
 
@@ -528,7 +561,6 @@ fun compressQRData(data: String): String {
     return LZStringJS.compressToUTF16(base64)
 }
 
-
 fun decodeQrPayload(qrText: String): String {
     val base64 = LZString.decompressFromUTF16(qrText)
         ?: error("No se pudo descomprimir el QR")
@@ -539,12 +571,10 @@ fun decodeQrPayload(qrText: String): String {
     )
 }
 
-
 fun createQRBitmap(
     content: String,
     size: Int = 1400
 ): Bitmap {
-
     val hints = hashMapOf<EncodeHintType, Any>(
         EncodeHintType.CHARACTER_SET to "UTF-8",
         EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.L,
@@ -591,11 +621,15 @@ fun isBase64(text: String): Boolean {
     return text.matches(Regex("^[A-Za-z0-9+/=\\r\\n]+$"))
 }
 
+// ─── Helpers de fecha/hora del dispositivo (fallback) ────────────────────────
+
 fun getCurrentTime(): String =
     SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
 
 fun getCurrentDate(): String =
     SimpleDateFormat("d MMMM yyyy", Locale("es", "ES")).format(Date())
+
+// ─── Previews ─────────────────────────────────────────────────────────────────
 
 @Preview(showBackground = true)
 @Composable
@@ -608,7 +642,5 @@ fun QRCodeViewPreview() {
 @Preview(showBackground = true)
 @Composable
 fun GenerateQRScreenPreview() {
-    GenerateQRScreen(
-        navController = rememberNavController()
-    )
+    ScanQR(rememberNavController())
 }

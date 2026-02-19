@@ -229,9 +229,8 @@ fun ExpedienteScreen(navController: NavHostController) {
                                 if (password != null) {
                                     Log.e("ExpedienteScreen", "Validando - Password: $password, Expediente: $expedienteNumber")
 
-                                    // CORRECCIÓN: El orden correcto es password, luego expediente
-                                    // getLicense(password, expedienteNumber)
-                                    //dataViewModel.getLicense(password as String, expedienteNumber)
+                                    UserPrefs.clearUpdate(context)
+                                    UserPrefs.setUpdate(context,"0")
                                     navController.navigate("license_preview/$expedienteNumber")
                                 } else {
                                     isLoading = false

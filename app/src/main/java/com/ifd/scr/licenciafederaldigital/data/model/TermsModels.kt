@@ -166,4 +166,30 @@ data class UserInfoData(
     val curp: String,
     val expediente: String
 )
-
+data class ScannedLicenseData(
+    val tipo: String = "",
+    val nombre: String = "",
+    val apellidoPaterno: String = "",
+    val apellidoMaterno: String = "",
+    val rfc: String = "",
+    val curp: String = "",
+    val nacionalidad: String = "",
+    val numLicencia: String = "",
+    val inicioVigencia: String = "",
+    val finVigencia: String = "",
+    val expedicion: String = "",
+    val antiguedad: String = "",
+    val leyenda: String = "",
+    val validez: String = "",
+    val tipoLicencia: String = "",
+    val tipoLicenciaArticulo: String = "",
+    val numExpedienteMed: String = "",
+    val lugarTramite: String = "",
+    val empresa: String = "",
+    val capacidades: String = "",
+    val textValidez: String = "",
+    val nombreDirector: String = "",
+    val cargoDirector: String = "",
+    val leyenda2: String = "",
+    val observaciones: String = ""
+)

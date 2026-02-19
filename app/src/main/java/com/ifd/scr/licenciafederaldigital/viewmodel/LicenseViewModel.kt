@@ -22,9 +22,11 @@ class LicenseViewModel(private val licenseDao: LicenseDao) : ViewModel() {
     private val _localLicenseWithMedia = MutableStateFlow<LicenseWithMedia?>(null)
     val localLicenseWithMedia: StateFlow<LicenseWithMedia?> = _localLicenseWithMedia
 
-    // ✅ AGREGAR: StateFlow para remarks
     private val _localRemarks = MutableStateFlow<List<RemarkEntity>?>(null)
     val localRemarks: StateFlow<List<RemarkEntity>?> = _localRemarks
+
+    private val _userId = MutableStateFlow<Int?>(null)
+    val userId: StateFlow<Int?> = _userId
 
     suspend fun saveLicense(license: LicenseEntity): Long {
         return withContext(Dispatchers.IO) {
@@ -80,7 +82,7 @@ class LicenseViewModel(private val licenseDao: LicenseDao) : ViewModel() {
         }
     }
 
-    fun loadLocalLicense(userId: Int) {
+    fun loadLocalLicense(userId: Int?) {
         viewModelScope.launch {
             licenseDao.getLicenseWithMedia(userId.toString()).collect { licenseWithMedia ->
                 _localLicenseWithMedia.value = licenseWithMedia
@@ -90,7 +92,14 @@ class LicenseViewModel(private val licenseDao: LicenseDao) : ViewModel() {
         }
     }
 
-    // ✅ AGREGAR: Función para cargar remarks
+    fun getIdUser() {
+        viewModelScope.launch {
+            val userId = licenseDao.getUserId()
+            _userId.value = userId
+        }
+    }
+
+
     fun loadLocalRemarks(licenseId: Int) {
         viewModelScope.launch {
             licenseDao.getRemarksByLicenseId(licenseId).collect { remarks ->

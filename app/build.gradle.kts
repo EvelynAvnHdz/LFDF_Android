@@ -18,8 +18,8 @@ android {
         applicationId = "mx.sct.licencia"
         minSdk = 23
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 15
+        versionName = "1.51"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -84,15 +84,13 @@ dependencies {
     implementation(platform("com.google.firebase:firebase-bom:34.9.0"))
     implementation("com.google.firebase:firebase-analytics")
 
-    // Import the BoM for the Firebase platform
     implementation(platform("com.google.firebase:firebase-bom:34.9.0"))
 
-    // Add the dependencies for the Crashlytics and Analytics libraries
-    // When using the BoM, you don't specify versions in Firebase library dependencies
     implementation("com.google.firebase:firebase-crashlytics")
     implementation("com.google.firebase:firebase-analytics")
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     coreLibraryDesugaring ("com.android.tools:desugar_jdk_libs:2.0.4")
+    implementation("net.zetetic:android-database-sqlcipher:4.5.4")
 
 
 }

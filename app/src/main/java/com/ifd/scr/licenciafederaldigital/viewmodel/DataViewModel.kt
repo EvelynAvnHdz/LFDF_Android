@@ -62,6 +62,9 @@ class DataViewModel: ViewModel() {
     private val _loadState = MutableStateFlow<LicenseLoadState>(LicenseLoadState.Idle)
     val loadState: StateFlow<LicenseLoadState> = _loadState.asStateFlow()
 
+    private val _update = MutableStateFlow<Boolean>(false)
+    val update: StateFlow<Boolean> = _update.asStateFlow()
+
 
     fun termsCondition() {
         viewModelScope.launch {
@@ -204,6 +207,7 @@ fun getLicense(password: String, expedienteMedico: String?) {
             if (response.licencia != null) {
                 _licenceResult.value = response
                 _loadState.value = LicenseLoadState.Success(response)
+                _update.value = true
             } else {
                 // Si no hay licencia en la respuesta, es un error
                 _loadState.value = LicenseLoadState.Error(
@@ -222,15 +226,19 @@ fun getLicense(password: String, expedienteMedico: String?) {
             }
             _loadState.value = LicenseLoadState.Error(errorMessage, e.code())
             Log.e("DataViewModel", "HttpException ${e.code()}: ${e.message()}")
+            _update.value = false
         } catch (e: java.net.UnknownHostException) {
             _loadState.value = LicenseLoadState.Error("Sin conexión a internet", null)
             Log.e("DataViewModel", "Sin conexión: ${e.message}", e)
+            _update.value = false
         } catch (e: java.net.SocketTimeoutException) {
             _loadState.value = LicenseLoadState.Error("Tiempo de espera agotado", null)
             Log.e("DataViewModel", "Timeout: ${e.message}", e)
+            _update.value = false
         } catch (e: Exception) {
             val errorMessage = "Error: ${e.localizedMessage ?: "Desconocido"}"
             _loadState.value = LicenseLoadState.Error(errorMessage, null)
+            _update.value = false
             Log.e("DataViewModel", "Exception: ${e.message}", e)
         }
     }

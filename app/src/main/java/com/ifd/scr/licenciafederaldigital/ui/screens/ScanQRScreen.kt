@@ -195,7 +195,7 @@ fun ScanQR(navController: NavController) {
                                                         if (!isProcessing && qrText != null && qrText.isNotEmpty()) {
                                                             isProcessing = true
 
-                                                            Log.d("ML_KIT", "✓ QR detectado: ${qrText.take(50)}...")
+                                                            Log.d("ML_KIT", "QR detectado: ${qrText.take(50)}...")
 
                                                             scope.launch {
                                                                 try {
@@ -210,12 +210,18 @@ fun ScanQR(navController: NavController) {
                                                                     )
 
                                                                     Log.e("Protocol New", protocol.toString())
-                                                                    context.saveProtocol(protocol)
+                                                                    if(protocol.length < 100){
+                                                                        Toast.makeText(context,"QR No valido para esta app",
+                                                                            Toast.LENGTH_SHORT).show()
+                                                                        isProcessing = false
+                                                                    }else{
+                                                                        context.saveProtocol(protocol)
 
-                                                                    Log.d("ML_KIT", "✓ Procesamiento exitoso")
+                                                                        Log.d("ML_KIT", "✓ Procesamiento exitoso")
 
-                                                                    navController.navigate("license_preview/-1") {
-                                                                        popUpTo("scan_qr") { inclusive = true }
+                                                                        navController.navigate("license_preview/-1") {
+                                                                            popUpTo("scan_qr") { inclusive = true }
+                                                                        }
                                                                     }
                                                                 } catch (e: Exception) {
                                                                     Log.e("ML_KIT", "Error: ${e.message}", e)
@@ -380,7 +386,6 @@ fun ScannerOverlayDense(isScanning: Boolean = true, scanAttempts: Int = 0) {
                 }
             }
 
-            // Esquinas decorativas más grandes
             Box(
                 modifier = Modifier
                     .size(frameSize)
@@ -390,7 +395,6 @@ fun ScannerOverlayDense(isScanning: Boolean = true, scanAttempts: Int = 0) {
                 val cornerThickness = 6.dp
                 val cornerColor = if (isScanning) Color(0xFF00E5FF) else Color(0xFF9D2449)
 
-                // Esquina superior izquierda
                 Canvas(modifier = Modifier.size(cornerSize).align(Alignment.TopStart)) {
                     drawLine(
                         color = cornerColor,
@@ -405,8 +409,6 @@ fun ScannerOverlayDense(isScanning: Boolean = true, scanAttempts: Int = 0) {
                         strokeWidth = cornerThickness.toPx()
                     )
                 }
-
-                // Esquina superior derecha
                 Canvas(modifier = Modifier.size(cornerSize).align(Alignment.TopEnd)) {
                     drawLine(
                         color = cornerColor,
@@ -438,7 +440,6 @@ fun ScannerOverlayDense(isScanning: Boolean = true, scanAttempts: Int = 0) {
                     )
                 }
 
-                // Esquina inferior derecha
                 Canvas(modifier = Modifier.size(cornerSize).align(Alignment.BottomEnd)) {
                     drawLine(
                         color = cornerColor,
@@ -454,8 +455,6 @@ fun ScannerOverlayDense(isScanning: Boolean = true, scanAttempts: Int = 0) {
                     )
                 }
             }
-
-            // Instrucciones en la parte inferior
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -465,7 +464,6 @@ fun ScannerOverlayDense(isScanning: Boolean = true, scanAttempts: Int = 0) {
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 if (isScanning) {
-                    // Indicador de progreso visual (puntos)
                     if (scanAttempts > 0) {
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -488,7 +486,7 @@ fun ScannerOverlayDense(isScanning: Boolean = true, scanAttempts: Int = 0) {
                         }
                     }
 
-                    // Título principal con emoji
+
                     Text(
                         text = "ACÉRCATE 8-15cm AL QR",
                         color = Color(0xFF9D2449),
@@ -498,7 +496,6 @@ fun ScannerOverlayDense(isScanning: Boolean = true, scanAttempts: Int = 0) {
                         )
                     )
 
-                    // Instrucciones detalladas
                     Text(
                         text = "• Mantén el teléfono FIRME\n• Asegura BUENA ILUMINACIÓN\n• Centra el QR completamente en el marco",
                         color = Color.White,
@@ -507,7 +504,6 @@ fun ScannerOverlayDense(isScanning: Boolean = true, scanAttempts: Int = 0) {
                         lineHeight = 20.sp
                     )
 
-                    // Mensaje de ayuda después de muchos intentos
                     if (scanAttempts > 50) {
                         Text(
                             text = "Intenta limpiar la cámara o el código QR",
@@ -524,7 +520,6 @@ fun ScannerOverlayDense(isScanning: Boolean = true, scanAttempts: Int = 0) {
                         )
                     }
 
-                    // Consejo adicional si pasan muchos intentos
                     if (scanAttempts > 100) {
                         Text(
                             text = "Prueba con más luz o desde otro ángulo",

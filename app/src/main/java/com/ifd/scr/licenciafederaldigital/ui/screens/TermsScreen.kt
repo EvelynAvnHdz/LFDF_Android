@@ -5,12 +5,10 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -19,22 +17,17 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
-import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.compose.rememberNavController
 import com.ifd.scr.licenciafederaldigital.data.database.AppDatabase
 import com.ifd.scr.licenciafederaldigital.navigation.BottomBar
 import com.ifd.scr.licenciafederaldigital.util.UserPrefs
-import com.ifd.scr.licenciafederaldigital.viewmodel.DataViewModel
 import com.ifd.scr.licenciafederaldigital.viewmodel.LicenseViewModel
-import kotlinx.coroutines.flow.first
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,26 +58,27 @@ fun TerminosScreen(
     val localLicenseWithMedia by licenseViewModel.localLicenseWithMedia.collectAsState()
     val licenciaDataStore by UserPrefs.getLicenciaScan(context).collectAsState(initial = null)
 
-    // --- LÓGICA DE PRIORIDAD (BD > DataStore) ---
-    val currentLicense = localLicenseWithMedia?.license ?: licenciaDataStore
+    // --- LÓGICA DE PRIORIDAD: DataStore > BD Local ---
+    val currentLicense = licenciaDataStore ?: localLicenseWithMedia?.license
 
-    // Determinar si mostrar "DE CONDUCTOR"
-    // Nota: En Room usas tipo_licencia, en DataStore tipoLicencia (ajustar según tu modelo)
+    // Transporte: DataStore primero, luego BD local
+    val tipoLicencia = licenciaDataStore?.transporte
+        ?: localLicenseWithMedia?.license?.transporte
 
-    val tipoLicencia = localLicenseWithMedia?.license?.transporte ?: licenciaDataStore?.transporte
-
-    val leyendaTexto = localLicenseWithMedia?.license?.leyenda ?: licenciaDataStore?.leyenda ?: "No disponible"
+    // Leyenda: DataStore primero, luego BD local
+    val leyendaTexto = licenciaDataStore?.leyenda
+        ?: localLicenseWithMedia?.license?.leyenda
+        ?: "No disponible"
 
     LaunchedEffect(Unit) {
+        UserPrefs.clearUpdate(context)
+        UserPrefs.setUpdate(context,"2")
         licenseViewModel.loadLocalLicense(userId = 1)
     }
 
     Scaffold(
         bottomBar = { BottomBar(navController) }
     ) { padding ->
-
-
-
 
         BackHandler {
             activity.finishAffinity()
@@ -93,7 +87,9 @@ fun TerminosScreen(
         // Solo mostrar cargando si ambas fuentes son nulas
         if (currentLicense == null) {
             Box(
-                modifier = Modifier.fillMaxSize().padding(padding),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -125,54 +121,64 @@ fun TerminosScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
-                        .padding(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding())
+                        .padding(
+                            top = padding.calculateTopPadding(),
+                            bottom = padding.calculateBottomPadding()
+                        )
                 ) {
                     // Logo
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 16.dp),
                         horizontalArrangement = Arrangement.Center
                     ) {
                         Image(
                             painter = painterResource(R.drawable.bg_forms),
                             contentDescription = "Logo",
-                            modifier = Modifier.fillMaxWidth(0.7f).height(60.dp)
+                            modifier = Modifier
+                                .fillMaxWidth(0.7f)
+                                .height(60.dp)
                         )
                     }
 
                     Spacer(modifier = Modifier.height(verticalSpacing))
 
                     // Título
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            "Licencia Federal Digital",
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = TextAlign.Center,
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF9D2449)
+                        )
+                        Text(
+                            text = if (tipoLicencia == 2) "De Conductor" else "",
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = horizontalPadding),
+                            fontSize = 24.sp,
+                            textAlign = TextAlign.Center,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF9D2449)
+                        )
+                    }
 
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            Text(
-                                "Licencia Federal Digital",
-                                modifier = Modifier.fillMaxWidth(),
-                                textAlign = TextAlign.Center,
-                                fontSize = 24.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF9D2449)
-                            )
-                            Text(
-                                text = if (tipoLicencia == 2) "De Conductor" else "",
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = horizontalPadding),
-                                fontSize = 24.sp,
-                                textAlign = TextAlign.Center,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF9D2449)
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(40.dp))
+                    Spacer(modifier = Modifier.height(40.dp))
 
                     // Cuerpo de Términos (Leyenda)
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = horizontalPadding),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = horizontalPadding),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            modifier = Modifier.fillMaxWidth().padding(8.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(8.dp),
                             text = leyendaTexto,
                             fontSize = if (isSmallScreen) 18.sp else 22.sp,
                             textAlign = TextAlign.Justify,

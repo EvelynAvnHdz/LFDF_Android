@@ -11,6 +11,10 @@ import com.ifd.scr.licenciafederaldigital.data.database.entity.MediaEntity
 import com.ifd.scr.licenciafederaldigital.data.database.entity.RemarkEntity
 import com.ifd.scr.licenciafederaldigital.data.database.entity.UserEntity
 
+// 🔐 IMPORTS SQLCIPHER
+import net.sqlcipher.database.SQLiteDatabase
+import net.sqlcipher.database.SupportFactory
+
 @Database(
     entities = [
         UserEntity::class,
@@ -32,11 +36,23 @@ abstract class AppDatabase : RoomDatabase() {
 
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
+
+                SQLiteDatabase.loadLibs(context)
+
+
+                val passphrase: ByteArray =
+                    SQLiteDatabase.getBytes("LicenciaFederalDigital2026".toCharArray())
+
+                val factory = SupportFactory(passphrase)
+
                 val instance = Room.databaseBuilder(
                     context.applicationContext,
                     AppDatabase::class.java,
                     "sct.db"
-                ).build()
+                )
+                    .openHelperFactory(factory)
+                    .build()
+
                 INSTANCE = instance
                 instance
             }

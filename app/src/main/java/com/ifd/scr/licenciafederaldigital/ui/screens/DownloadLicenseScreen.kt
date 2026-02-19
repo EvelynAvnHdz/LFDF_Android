@@ -6,7 +6,6 @@ import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,7 +15,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -26,28 +24,22 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
-import androidx.navigation.compose.rememberNavController
 import mx.sct.licencia.R
 import com.ifd.scr.licenciafederaldigital.data.database.AppDatabase
 import com.ifd.scr.licenciafederaldigital.navigation.BottomBar
 import com.ifd.scr.licenciafederaldigital.util.UserPrefs
-import com.ifd.scr.licenciafederaldigital.viewmodel.DataViewModel
 import com.ifd.scr.licenciafederaldigital.viewmodel.LicenseViewModel
-import kotlinx.coroutines.flow.first
 
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @Composable
 fun PageNav(navController: NavHostController) {
-
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val screenWidth = configuration.screenWidthDp.dp
-
     val isSmallScreen = screenWidth < 360.dp
     val isMediumScreen = screenWidth in 360.dp..600.dp
 
@@ -68,29 +60,31 @@ fun PageNav(navController: NavHostController) {
     val localLicenseWithMedia by licenseViewModel.localLicenseWithMedia.collectAsState()
     val localRemarks by licenseViewModel.localRemarks.collectAsState()
 
-    // Obtener datos del DataStore como respaldo (Fallback)
+    // Obtener datos del DataStore (Prioridad Principal)
     val scannedLicense by UserPrefs.getLicenciaScan(context).collectAsState(initial = null)
 
-    // Lógica de Prioridad: Base de Datos > DataStore
+    // Lógica de Prioridad: DataStore > Base de Datos local
     val nombreTitular = when {
+        scannedLicense != null -> {
+            "${scannedLicense?.nombre} ${scannedLicense?.apellidoPaterno} ${scannedLicense?.apellidoMaterno}"
+        }
         localLicenseWithMedia?.license != null -> {
             val l = localLicenseWithMedia!!.license
             "${l.nombre} ${l.appellido_paterno} ${l.appellido_materno}"
         }
-        scannedLicense != null -> {
-            "${scannedLicense?.nombre} ${scannedLicense?.apellidoPaterno} ${scannedLicense?.apellidoMaterno}"
-        }
         else -> "No Disponible"
     }
 
-    val nacionalidadTitular = localLicenseWithMedia?.license?.nacionalidad
-        ?: scannedLicense?.nacionalidad
+    val nacionalidadTitular = scannedLicense?.nacionalidad
+        ?: localLicenseWithMedia?.license?.nacionalidad
         ?: "No Disponible"
 
-    val base64Imagen = localLicenseWithMedia?.media?.find { it.name == "image" }?.value
-        ?: scannedLicense?.media?.image?.base64
+    val base64Imagen = scannedLicense?.media?.image?.base64
+        ?: localLicenseWithMedia?.media?.find { it.name == "image" }?.value
 
     LaunchedEffect(Unit) {
+        UserPrefs.clearUpdate(context)
+        UserPrefs.setUpdate(context,"2")
         licenseViewModel.loadLocalLicense(userId = 1)
         licenseViewModel.loadLocalRemarks(licenseId = 1)
     }
@@ -98,14 +92,13 @@ fun PageNav(navController: NavHostController) {
     Scaffold(
         bottomBar = { BottomBar(navController) }
     ) { padding ->
-
         BackHandler {
             activity.finishAffinity()
         }
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                //.padding(padding)
         ) {
             // Fondo
             Image(
@@ -118,11 +111,6 @@ fun PageNav(navController: NavHostController) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    /*.background(
-                        Brush.verticalGradient(
-                            colors = listOf(Color.White.copy(alpha = 0.9f), Color.Transparent)
-                        )
-                    )*/
             )
 
             Column(
@@ -133,6 +121,7 @@ fun PageNav(navController: NavHostController) {
             ) {
                 // Header Logo
                 Spacer(modifier = Modifier.height(34.dp))
+
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -142,7 +131,9 @@ fun PageNav(navController: NavHostController) {
                     Image(
                         painter = painterResource(R.drawable.bg_forms),
                         contentDescription = null,
-                        modifier = Modifier.height(60.dp).fillMaxWidth(0.7f)
+                        modifier = Modifier
+                            .height(60.dp)
+                            .fillMaxWidth(0.7f)
                     )
                 }
 
@@ -150,18 +141,23 @@ fun PageNav(navController: NavHostController) {
 
                 Text(
                     text = "Licencia Federal Digital",
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = horizontalPadding),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = horizontalPadding),
                     textAlign = TextAlign.Center,
                     fontSize = titleFontSize,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF9D2449)
                 )
+
                 Text(
                     text = when {
-                        localLicenseWithMedia?.license?.transporte != null ->
-                            if (localLicenseWithMedia!!.license.transporte == 2) "De Conductor" else ""
-                        scannedLicense?.transporte != null ->
+                        scannedLicense?.transporte != null -> {
                             if (scannedLicense!!.transporte == 2) "De Conductor" else ""
+                        }
+                        localLicenseWithMedia?.license?.transporte != null -> {
+                            if (localLicenseWithMedia!!.license.transporte == 2) "De Conductor" else ""
+                        }
                         else -> ""
                     },
                     modifier = Modifier
@@ -173,19 +169,21 @@ fun PageNav(navController: NavHostController) {
                     color = Color(0xFF9D2449)
                 )
 
-
                 Spacer(modifier = Modifier.height(verticalSpacing))
 
                 // Foto y Nombre
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = horizontalPadding),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = horizontalPadding),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(modifier = Modifier.weight(0.45f).padding(end = 8.dp)) {
-                        val profileImage = remember(base64Imagen) { base64ToImageBitmapEPI(base64Imagen) }
+                        val profileImage = remember(base64Imagen) {
+                            base64ToImageBitmapEPI(base64Imagen)
+                        }
 
                         if (profileImage != null) {
-                            // Si tenemos el bitmap del DataStore o BD
                             Image(
                                 bitmap = profileImage,
                                 contentDescription = "Foto del titular",
@@ -196,7 +194,6 @@ fun PageNav(navController: NavHostController) {
                                 contentScale = ContentScale.Crop
                             )
                         } else {
-                            // Si no hay foto, mostramos el recurso por defecto (R.drawable.image_ic)
                             Image(
                                 painter = painterResource(R.drawable.image_ic),
                                 contentDescription = "Foto por defecto",
@@ -210,7 +207,9 @@ fun PageNav(navController: NavHostController) {
                     }
 
                     Column(
-                        modifier = Modifier.weight(0.55f).padding(start = 8.dp),
+                        modifier = Modifier
+                            .weight(0.55f)
+                            .padding(start = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
@@ -225,22 +224,26 @@ fun PageNav(navController: NavHostController) {
 
                 Spacer(modifier = Modifier.height(verticalSpacing))
 
-                // Datos Detalle (Nacionalidad y Observaciones)
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = horizontalPadding)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = horizontalPadding)
                 ) {
+                    // Num Expediente
                     Column(modifier = Modifier.fillMaxWidth()) {
                         Text(
                             text = when {
-                                localLicenseWithMedia != null -> "${localLicenseWithMedia!!.license.num_expediente_med}"
                                 scannedLicense != null -> "${scannedLicense?.numExpedienteMed}"
+                                localLicenseWithMedia != null -> "${localLicenseWithMedia!!.license.num_expediente_med}"
                                 else -> ""
                             },
                             fontWeight = FontWeight.Bold,
                             fontSize = remarkFontSize,
                             color = Color.Black,
                             textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth().padding(8.dp)
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(8.dp)
                         )
                         Text(
                             text = "No. Expediente",
@@ -249,20 +252,24 @@ fun PageNav(navController: NavHostController) {
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
-                Spacer(modifier = Modifier.height(30.dp))
 
+                    Spacer(modifier = Modifier.height(30.dp))
+
+                    // CURP
                     Column(modifier = Modifier.fillMaxWidth()) {
                         Text(
                             text = when {
-                                localLicenseWithMedia != null -> "${localLicenseWithMedia!!.license.curp}"
                                 scannedLicense != null -> "${scannedLicense?.curp}"
+                                localLicenseWithMedia != null -> "${localLicenseWithMedia!!.license.curp}"
                                 else -> ""
                             },
                             fontWeight = FontWeight.Bold,
                             fontSize = remarkFontSize,
                             color = Color.Black,
                             textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth().padding(8.dp)
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(8.dp)
                         )
                         Text(
                             text = "CURP",
@@ -271,35 +278,50 @@ fun PageNav(navController: NavHostController) {
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
+
                     Spacer(modifier = Modifier.height(30.dp))
-
-
 
                     // Nacionalidad
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(nacionalidadTitular, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                        Text("Nacionalidad", color = Color(0xFF9D2449), fontSize = 14.sp)
+                        Text(
+                            nacionalidadTitular,
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            "Nacionalidad",
+                            color = Color(0xFF9D2449),
+                            fontSize = 14.sp
+                        )
                     }
 
                     Spacer(modifier = Modifier.height(30.dp))
-                    Text("Observaciones", color = Color(0xFF9D2449), fontSize = 16.sp,
+
+                    Text(
+                        "Observaciones",
+                        color = Color(0xFF9D2449),
+                        fontSize = 16.sp,
                         modifier = Modifier.fillMaxWidth(),
-                        textAlign = TextAlign.Center)
+                        textAlign = TextAlign.Center
+                    )
+
                     Spacer(modifier = Modifier.height(30.dp))
-                    // Mostrar Observaciones de BD o de DataStore
-                    if (!localRemarks.isNullOrEmpty()) {
-                        localRemarks?.forEach { remark ->
-                            ObservationRow(remark.name ?: "", remark.value ?: "", remarkFontSize)
-                        }
-                    } else if (scannedLicense?.observaciones != null) {
+
+                    // Observaciones: DataStore primero, luego BD local
+                    if (scannedLicense?.observaciones != null) {
                         val obs = scannedLicense!!.observaciones
                         ObservationRow("LENTES", obs.LENTES ?: "NO", remarkFontSize)
                         ObservationRow("DIABETES", obs.DIABETES ?: "NO", remarkFontSize)
                         ObservationRow("HIPERTENSIÓN", obs.HIPERTENSION ?: "NO", remarkFontSize)
+                    } else if (!localRemarks.isNullOrEmpty()) {
+                        localRemarks?.forEach { remark ->
+                            ObservationRow(remark.name ?: "", remark.value ?: "", remarkFontSize)
+                        }
                     }
+
                     Spacer(modifier = Modifier.height(120.dp))
                 }
             }
@@ -310,11 +332,25 @@ fun PageNav(navController: NavHostController) {
 @Composable
 fun ObservationRow(label: String, value: String, fontSize: androidx.compose.ui.unit.TextUnit) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceEvenly
     ) {
-        Text(label, modifier = Modifier.weight(1f), textAlign = TextAlign.Center, fontWeight = FontWeight.Bold, fontSize = fontSize)
-        Text(value, modifier = Modifier.weight(1f), textAlign = TextAlign.Center, fontWeight = FontWeight.Bold, fontSize = fontSize)
+        Text(
+            label,
+            modifier = Modifier.weight(1f),
+            textAlign = TextAlign.Center,
+            fontWeight = FontWeight.Bold,
+            fontSize = fontSize
+        )
+        Text(
+            value,
+            modifier = Modifier.weight(1f),
+            textAlign = TextAlign.Center,
+            fontWeight = FontWeight.Bold,
+            fontSize = fontSize
+        )
     }
 }
 

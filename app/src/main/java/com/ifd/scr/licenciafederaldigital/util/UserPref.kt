@@ -32,7 +32,11 @@ object UserPrefs {
     val BLOQUEO_TIME = longPreferencesKey("bloqueo_time")
     private val LICENCIA_ESCANEADA = stringPreferencesKey("licencia_escaneada")
 
+    private val UPDATE_INFO = stringPreferencesKey("update_info")
+
+    private val GET_TIME = stringPreferencesKey("TIME")
     private val LICENCIA = stringPreferencesKey("licencia")
+
 
 
     fun isTermsAccepted(context: Context): Flow<Boolean> {
@@ -61,6 +65,27 @@ object UserPrefs {
         }
     }
 
+    suspend fun setUpdate(context: Context, id: String?) {
+        context.dataStore.edit { prefs ->
+            prefs[UPDATE_INFO] = id as String
+        }
+    }
+
+    fun getUpdate(context: Context): Flow<String?> =
+        context.dataStore.data.map { prefs ->
+            prefs[UPDATE_INFO]
+        }
+
+    suspend fun setTime(context: Context, id: String?) {
+        context.dataStore.edit { prefs ->
+            prefs[GET_TIME] = id as String
+        }
+    }
+
+    fun getTime(context: Context): Flow<String?> =
+        context.dataStore.data.map { prefs ->
+            prefs[GET_TIME]
+        }
     suspend fun setPIN(context: Context, pin: String?) {
         context.dataStore.edit { prefs ->
             if (pin != null) {
@@ -189,63 +214,6 @@ object UserPrefs {
         }
     }
 
-
-
-//    fun getLicenciaScan(context: Context): Flow<Licencia?> {
-//        return context.dataStore.data.map { prefs ->
-//
-//            val jsonString = prefs[LICENCIA_ESCANEADA] ?: return@map null
-//
-//            val json = JSONObject(jsonString)
-//            val mediaJson = json.optJSONObject("media")
-//             Licencia(
-//                 transporte = json.optString("transporte").toInt() ?: 0,
-//                 nombre = json.optString("nombre"),
-//                 apellidoPaterno = json.optString("appellido_paterno"),
-//                 apellidoMaterno = json.optString("appellido_materno"),
-//                 rfc = json.optString("rfc"),
-//                 curp = json.optString("curp"),
-//                 nacionalidad = json.optString("nacionalidad"),
-//                 numLicencia = json.optString("num_licencia"),
-//                 inicioVigencia = json.optString("inicio_vigencia"),
-//                 finVigencia = json.optString("fin_vigencia"),
-//                 expedicion = json.optString("expedicion"),
-//                 antiguedad = json.optString("antiguedad"),
-//                 validez = json.optString("validez"),
-//                 tipoLicencia = json.optString("tipo_licencia"),
-//                 textValidez = json.optString("text_validez"),
-//                 numExpedienteMed = json.optString("num_expediente_med").toInt() ?:0 ,
-//                 lugarTramite = json.optString("lugar_tramite"),
-//                 tipoLicenciaArticulo = json.optString("tipo_licencia_articulo"),
-//                 capacidades = json.optString("capacidades"),
-//                 empresa = json.optString("empresa"),
-//                 nombreDirector = json.optString("nombre_director"),
-//                 cargoDirector = json.optString("cargo_director"),
-//                 media = Media(
-//                     image = mediaJson?.optJSONObject("image")?.let { imageJson ->
-//                         Image(
-//                             mime = imageJson.optString("mime"),
-//                             base64 = imageJson.optString("base64")
-//                         )
-//                     }as Image,
-//                     firma = mediaJson?.optJSONObject("firma")?.let { firmaJson ->
-//                         Image(
-//                             mime = firmaJson.optString("mime"),
-//                             base64 = firmaJson.optString("base64")
-//                         )
-//                     } as Image
-//                 ),
-//                 observaciones = ObsModel(
-//                     LENTES = json.optString("LENTES"),
-//                     DIABETES = json.optString("DIABETES"),
-//                     HIPERTENSION = json.optString("HIPERTENSION")
-//                 ),
-//                 leyenda = json.optString("leyenda")
-//
-//
-//             )
-//        }
-//    }
 fun getLicenciaScan(context: Context): Flow<Licencia?> {
     return context.dataStore.data.map { prefs ->
         val jsonString = prefs[LICENCIA_ESCANEADA] ?: return@map null
@@ -361,6 +329,20 @@ fun getLicenciaScan(context: Context): Flow<Licencia?> {
     suspend fun clearLicenciaScan(context: Context) {
         context.dataStore.edit { preferences ->
             preferences.remove(LICENCIA_ESCANEADA)
+            // preferences.clear()
+        }
+    }
+
+    suspend fun clearUpdate(context: Context) {
+        context.dataStore.edit { preferences ->
+            preferences.remove(UPDATE_INFO)
+            // preferences.clear()
+        }
+    }
+
+    suspend fun clearTime(context: Context) {
+        context.dataStore.edit { preferences ->
+            preferences.remove(GET_TIME)
             // preferences.clear()
         }
     }

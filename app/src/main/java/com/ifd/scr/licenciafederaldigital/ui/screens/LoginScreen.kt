@@ -9,8 +9,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.*
@@ -42,6 +44,7 @@ import androidx.compose.material.icons.filled.Fingerprint
 import androidx.core.content.ContextCompat
 import mx.sct.licencia.R
 import com.ifd.scr.licenciafederaldigital.data.database.AppDatabase
+import com.ifd.scr.licenciafederaldigital.util.UserPrefs
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -49,11 +52,9 @@ import kotlinx.coroutines.launch
 fun LoginPin(navController: NavController) {
     lateinit var database: AppDatabase
     var pinConfirm by remember { mutableStateOf("") }
-
     val focusRequester = remember { FocusRequester() }
     val context = LocalContext.current
     database = AppDatabase.getDatabase(context)
-
     val activity = remember(context) {
         context as? FragmentActivity
     }
@@ -63,7 +64,7 @@ fun LoginPin(navController: NavController) {
     val coroutineScope = rememberCoroutineScope()
 
     BackHandler(enabled = true) {
-        // 👈 no hacer nada = bloquear botón atrás
+
     }
 
     fun showBiometricPrompt(onSuccess: () -> Unit) {
@@ -115,6 +116,8 @@ fun LoginPin(navController: NavController) {
     }
 
     LaunchedEffect(Unit) {
+        UserPrefs.clearLicenciaScan(context)
+        UserPrefs.clearUpdate(context)
         val biometricManager = BiometricManager.from(context)
         val result = biometricManager.canAuthenticate(
             BiometricManager.Authenticators.BIOMETRIC_STRONG or
@@ -128,6 +131,7 @@ fun LoginPin(navController: NavController) {
             showBiometricPrompt {
                 Log.e("BIOMETRIC_NAVIGATE", "Navegando a license_preview...")
                 coroutineScope.launch {
+                    UserPrefs.setUpdate(context,"1")
                     val savedPin = database.userDao().pinDao()?.pin
                     navController.navigate("license_preview/${savedPin}") {
                         popUpTo("login_pin") { inclusive = true }
@@ -156,11 +160,13 @@ fun LoginPin(navController: NavController) {
                         .fillMaxWidth()
                         .padding(paddingValues.calculateTopPadding()+8.dp)
                 )
+                // ← CAMBIO: se agregó .verticalScroll(rememberScrollState())
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(top = paddingValues.calculateTopPadding() + 80.dp)
-                        .padding(horizontal = 24.dp),
+                        .padding(horizontal = 24.dp)
+                        .verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Spacer(modifier = Modifier.height(40.dp))
@@ -235,10 +241,26 @@ fun LoginPin(navController: NavController) {
                             Spacer(modifier = Modifier.width(8.dp))
                             Text("Usar Biometría")
                         }
+
                     }
 
-                    Spacer(modifier = Modifier.weight(1f))
 
+                    Spacer(modifier = Modifier.height(24.dp))
+                    OutlinedButton(
+                        onClick = {
+                            navController.navigate("scan_qr")
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = Color(0xFF9D2449)
+                        ),
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp,
+                            Color(0xFF9D2449)
+                        )
+                    ) {
+                        Text("Validar Otra Licencia")
+                    }
                     Button(
                         onClick = {
                             if (pinConfirm.length == 4) {
@@ -253,8 +275,6 @@ fun LoginPin(navController: NavController) {
                                     }
                                 }
                                 Log.e("Confirm PIN", pinConfirm)
-                                //Consultamos validacion del PIN
-                                //navController.navigate("license_preview/1234")
                             }
                         },
                         enabled = pinConfirm.length == 4,
