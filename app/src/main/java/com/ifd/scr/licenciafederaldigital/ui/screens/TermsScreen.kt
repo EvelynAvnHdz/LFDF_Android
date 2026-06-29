@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -20,14 +21,21 @@ import androidx.navigation.NavHostController
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ifd.scr.licenciafederaldigital.data.database.AppDatabase
 import com.ifd.scr.licenciafederaldigital.navigation.BottomBar
+import com.ifd.scr.licenciafederaldigital.ui.theme.patria
 import com.ifd.scr.licenciafederaldigital.util.UserPrefs
 import com.ifd.scr.licenciafederaldigital.viewmodel.LicenseViewModel
+import mx.sct.licencia.ferroviaria.R
+
+// ── Paleta unificada ────────────────────────────────────────
+private val NeutralBlackTR = Color(0xFF161A1D)
+private val BurgundyTR     = Color(0xFF611232)
+private val CoolGrayTR     = Color(0xFF98989A)
+private val GoldTR         = Color(0xFFA57F2C)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -39,15 +47,13 @@ fun TerminosScreen(
     val screenWidth = configuration.screenWidthDp.dp
 
     // Configuración responsive
-    val isSmallScreen = screenWidth < 360.dp
+    val isSmallScreen  = screenWidth < 360.dp
     val isMediumScreen = screenWidth in 360.dp..600.dp
 
-    val titleFontSize = if (isSmallScreen) 20.sp else 24.sp
-    val subtitleFontSize = if (isSmallScreen) 18.sp else 22.sp
-    val labelFontSize = if (isSmallScreen) 14.sp else 16.sp
-    val horizontalPadding = if (isSmallScreen) 12.dp else 16.dp
-    val verticalSpacing = if (isSmallScreen) 16.dp else 24.dp
-    val activity = LocalContext.current as Activity
+    val titleFontSize     = if (isSmallScreen) 20.sp else 22.sp
+    val bodyFontSize      = if (isSmallScreen) 15.sp else 16.sp
+    val horizontalPadding = if (isSmallScreen) 20.dp else 24.dp
+    val activity          = LocalContext.current as Activity
 
     val database: AppDatabase = AppDatabase.getDatabase(context)
     val licenseViewModel: LicenseViewModel = viewModel(
@@ -72,7 +78,7 @@ fun TerminosScreen(
 
     LaunchedEffect(Unit) {
         UserPrefs.clearUpdate(context)
-        UserPrefs.setUpdate(context,"2")
+        UserPrefs.setUpdate(context, "2")
         licenseViewModel.loadLocalLicense(userId = 1)
     }
 
@@ -80,122 +86,126 @@ fun TerminosScreen(
         bottomBar = { BottomBar(navController) }
     ) { padding ->
 
-        BackHandler {
-            activity.finishAffinity()
-        }
+        BackHandler { activity.finishAffinity() }
 
-        // Solo mostrar cargando si ambas fuentes son nulas
-        if (currentLicense == null) {
+        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+
+            // 🔹 FONDO
+            Image(
+                painter = painterResource(id = R.drawable.bg_app),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+
+            // 🔹 OVERLAY CLARO — homologado con el resto
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(padding),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularProgressIndicator(color = Color(0xFF9D2449))
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text(text = "Cargando términos...", fontSize = subtitleFontSize)
-                }
-            }
-        } else {
-            Box(Modifier.fillMaxSize()) {
-                Image(
-                    painter = painterResource(id = R.drawable.bg_app),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
+                    .background(Color.White.copy(alpha = 0.65f))
+            )
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(Color.White.copy(alpha = 0.3f), Color.Transparent)
-                            )
-                        )
-                )
+            // ─── LOADING STATE ───────────────────────────
+            if (currentLicense == null) {
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(56.dp),
+                        color = BurgundyTR,
+                        strokeWidth = 3.dp
+                    )
+                    Spacer(modifier = Modifier.height(20.dp))
+                    Text(
+                        text = "Cargando términos...",
+                        fontFamily = patria,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                        color = BurgundyTR
+                    )
+                }
+            } else {
 
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
-                        .padding(
-                            top = padding.calculateTopPadding(),
-                            bottom = padding.calculateBottomPadding()
-                        )
+                        .padding(horizontal = horizontalPadding),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    // Logo
-                    Row(
+
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    // 🔹 LOGO — igual que las demás pantallas
+                    Image(
+                        painter = painterResource(R.drawable.headerimage),
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxWidth(0.55f)
+                    )
+
+                    Spacer(modifier = Modifier.height(20.dp))
+
+                    // 🔹 TÍTULO
+                    Text(
+                        text = "Licencia Federal Digital",
+                        fontFamily = patria,
+                        fontSize = titleFontSize,
+                        fontWeight = FontWeight.Bold,
+                        color = BurgundyTR,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    if (tipoLicencia == 3) {
+                        Text(
+                            text = "Ferroviaria",
+                            fontFamily = patria,
+                            fontSize = titleFontSize,
+                            fontWeight = FontWeight.Bold,
+                            color = BurgundyTR,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+
+                    // Separador dorado
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(width = 48.dp, height = 2.dp)
+                            .background(GoldTR, RoundedCornerShape(1.dp))
+                    )
+
+                    Spacer(modifier = Modifier.height(20.dp))
+
+                    // 🔹 ETIQUETA "TÉRMINOS"
+                    Text(
+                        text = "FUNDAMENTO",
+                        color = BurgundyTR,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.5.sp,
+                        textAlign = TextAlign.Start,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Spacer(modifier = Modifier.height(20.dp))
+
+                    // 🔹 CUERPO DE LA LEYENDA
+                    Text(
+                        text = leyendaTexto,
+                        fontSize = bodyFontSize,
+                        color = NeutralBlackTR,
+                        textAlign = TextAlign.Justify,
+                        lineHeight = 22.sp,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 16.dp),
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Image(
-                            painter = painterResource(R.drawable.bg_forms),
-                            contentDescription = "Logo",
-                            modifier = Modifier
-                                .fillMaxWidth(0.7f)
-                                .height(60.dp)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(verticalSpacing))
-
-                    // Título
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        Text(
-                            "Licencia Federal Digital",
-                            modifier = Modifier.fillMaxWidth(),
-                            textAlign = TextAlign.Center,
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF9D2449)
-                        )
-                        Text(
-                            text = if (tipoLicencia == 2) "De Conductor" else "",
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = horizontalPadding),
-                            fontSize = 24.sp,
-                            textAlign = TextAlign.Center,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF9D2449)
-                        )
-                    }
+                            .padding(horizontal = 4.dp)
+                    )
 
                     Spacer(modifier = Modifier.height(40.dp))
-
-                    // Cuerpo de Términos (Leyenda)
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = horizontalPadding),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(8.dp),
-                            text = leyendaTexto,
-                            fontSize = if (isSmallScreen) 18.sp else 22.sp,
-                            textAlign = TextAlign.Justify,
-                            lineHeight = 28.sp
-                        )
-
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        Text(
-                            text = "Términos",
-                            color = Color(0xFF9D2449),
-                            fontSize = labelFontSize,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-
-                    Spacer(Modifier.height(60.dp))
                 }
             }
         }

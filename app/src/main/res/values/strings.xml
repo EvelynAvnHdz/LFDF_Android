@@ -1,7 +1,9 @@
 <resources>
-    <string name="app_name">Licencia Federal Digital</string>
+    <string name="app_name">Licencia Federal Digital Ferroviaria</string>
+
     <!--Screens-->
-    <string name="title_home">Licencia Federal Digital</string>
+    <string name="title_home">Licencia Federal Digital \n\nFerroviaria</string>
+    <string name="title_home_dos">Licencia Federal \nDigital Ferroviaria</string>
     <string name="title_screen_download_license">Validar Datos</string>
     <string name="title_screen_pin_confirm_sms">Verificar Código SMS</string>
     <string name="title_screen_add_pin">Configurar PIN</string>
@@ -9,10 +11,14 @@
     <string name="title_expediente_screen">Ingresa tu Número de Expediente Médico</string>
     <string name="title_login_screen">Iniciar Sesión</string>
 
+    <!--Subtitles-->
+    <string name="subtitle_home_screen">Tu licencia digital, siempre contigo. Accede a ella en cualquier momento de forma segura.</string>
+    <string name="subtitle_download_license">Ingresa tus datos para validar tu identidad y continuar con la descarga de tu licencia.</string>
+
     <!--Buttons-->
     <string name="button_download_license">Descargar mi licencia</string>
     <string name="button_valid_screen_download_license">Validar</string>
-
+    <string name="button_scan_qr">Escanear QR</string>
 
     <!--Terms and conditions -->
     <string name="title_terms_and_conditions">Términos y condiciones</string>
@@ -20,12 +26,23 @@
     <!--Version -->
     <string name="version_show">Versión</string>
 
-
     <!--Fields-->
     <string name="field_curp">CURP</string>
     <string name="field_phone">Número celular</string>
     <string name="field_password">Contraseña</string>
 
+    <!--Field placeholders-->
+    <string name="placeholder_curp">Ej. AAAA000000HDFXXX00</string>
+    <string name="placeholder_phone">Ej. 5512345678</string>
+    <string name="placeholder_password">Ingresa tu contraseña</string>
+
+    <!--Field helpers-->
+    <string name="helper_curp">18 caracteres alfanuméricos.</string>
+    <string name="helper_phone">10 dígitos sin espacios ni guiones.</string>
+    <string name="helper_password">La que registraste al solicitar tu licencia.</string>
+
+    <!--Loading messages-->
+    <string name="loading_validating">Validando…</string>
 
     <!--Message -->
     <string name="dialog_server_error_title">Estamos teniendo problemas</string>
@@ -40,8 +57,5 @@
     <!--Confirm PIN-->
     <string name="dialog_PIN_error_title">Revisa tu PIN</string>
     <string name="dialog_PIN_error_message">Parece que el PIN no coincide. Inténtalo de nuevo.</string>
-
-
-
 
 </resources>

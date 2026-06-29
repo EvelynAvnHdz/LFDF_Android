@@ -6,13 +6,17 @@ import android.util.Base64
 import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -35,16 +39,23 @@ import com.ifd.scr.licenciafederaldigital.data.database.AppDatabase
 import com.ifd.scr.licenciafederaldigital.data.database.entity.LicenseEntity
 import com.ifd.scr.licenciafederaldigital.data.model.Licencia
 import com.ifd.scr.licenciafederaldigital.navigation.BottomBar
+import com.ifd.scr.licenciafederaldigital.ui.theme.patria
 import com.ifd.scr.licenciafederaldigital.util.LZString
 import com.ifd.scr.licenciafederaldigital.util.LZStringJS
 import com.ifd.scr.licenciafederaldigital.util.UserPrefs
 import com.ifd.scr.licenciafederaldigital.viewmodel.LicenseViewModel
 import kotlinx.coroutines.launch
-import mx.sct.licencia.R
+import mx.sct.licencia.ferroviaria.R
 import mx.sct.licencia.ScanQR
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+
+// ── Paleta unificada ────────────────────────────────────────
+private val NeutralBlackQR = Color(0xFF161A1D)
+private val BurgundyQR     = Color(0xFF611232)
+private val CoolGrayQR     = Color(0xFF98989A)
+private val GoldQR         = Color(0xFFA57F2C)
 
 @Composable
 fun QRCodeView(
@@ -98,16 +109,11 @@ fun QRCodeView(
         modifier = Modifier.fillMaxSize()
     ) { paddingValues ->
 
-        BackHandler {
-            activity.finishAffinity()
-        }
+        BackHandler { activity.finishAffinity() }
 
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .navigationBarsPadding()
-        ) {
+        Box(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
 
+            // 🔹 FONDO
             Image(
                 painter = painterResource(id = R.drawable.bg_app),
                 contentDescription = null,
@@ -115,19 +121,32 @@ fun QRCodeView(
                 modifier = Modifier.fillMaxSize()
             )
 
+            // 🔹 OVERLAY CLARO — homologado con el resto
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.White.copy(alpha = 0.65f))
+            )
+
             if (protocol == null) {
+                // ── Loading state homologado ──
                 Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(paddingValues),
+                    modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    CircularProgressIndicator(color = Color(0xFF9D2449))
-                    Spacer(modifier = Modifier.height(16.dp))
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(56.dp),
+                        color = BurgundyQR,
+                        strokeWidth = 3.dp
+                    )
+                    Spacer(modifier = Modifier.height(20.dp))
                     Text(
                         text = "Cargando datos de la licencia…",
-                        color = Color(0xFF9D2449)
+                        fontFamily = patria,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                        color = BurgundyQR
                     )
                 }
             } else {
@@ -141,49 +160,134 @@ fun QRCodeView(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(paddingValues)
-                        .verticalScroll(rememberScrollState()),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    // 🔹 LOGO — igual que las demás pantallas
                     Image(
-                        bitmap = qrBitmap.asImageBitmap(),
-                        contentDescription = "Código QR",
-                        modifier = Modifier.size(380.dp)
+                        painter = painterResource(R.drawable.headerimage),
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxWidth(0.55f)
+                    )
+
+                    Spacer(modifier = Modifier.height(20.dp))
+
+                    // 🔹 TÍTULO
+                    Text(
+                        text = "Código QR",
+                        fontFamily = patria,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = BurgundyQR,
+                        textAlign = TextAlign.Center
+                    )
+
+                    // Separador dorado
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(width = 48.dp, height = 2.dp)
+                            .background(GoldQR, RoundedCornerShape(1.dp))
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Text(
+                        text = "Presenta este código para validar tu licencia",
+                        fontSize = 13.sp,
+                        color = CoolGrayQR,
+                        textAlign = TextAlign.Center,
+                        lineHeight = 18.sp
                     )
 
                     Spacer(modifier = Modifier.height(24.dp))
 
+                    // 🔹 QR EN CONTENEDOR
+                    Box(
+                        modifier = Modifier
+                            .shadow(
+                                elevation = 12.dp,
+                                shape = RoundedCornerShape(20.dp),
+                                ambientColor = NeutralBlackQR,
+                                spotColor = NeutralBlackQR
+                            )
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(Color.White)
+                            .padding(16.dp)
+                    ) {
+                        Image(
+                            bitmap = qrBitmap.asImageBitmap(),
+                            contentDescription = "Código QR",
+                            modifier = Modifier.size(300.dp)
+                        )
+                    }
+
                     // Solo muestra fecha y hora si viene de BD local y hay datos
                     if (!isFromDataStore && currentDate.isNotEmpty()) {
-                        Text(
-                            text = currentDate,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 22.sp,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Text(
-                            text = "Fecha última conexión",
-                            color = Color(0xFF9D2449)
+
+                        Spacer(modifier = Modifier.height(28.dp))
+
+                        // Línea divisoria sutil
+                        Box(
+                            modifier = Modifier
+                                .padding(horizontal = 32.dp)
+                                .fillMaxWidth()
+                                .height(1.dp)
+                                .background(CoolGrayQR.copy(alpha = 0.3f))
                         )
 
-                        Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(20.dp))
 
-                        Text(
-                            text = currentTime,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 22.sp,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Text(
-                            text = "Hora de última conexión",
-                            color = Color(0xFF9D2449)
-                        )
+                        // Fecha + Hora en Row
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceEvenly
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    text = currentDate,
+                                    fontFamily = patria,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 16.sp,
+                                    color = NeutralBlackQR,
+                                    textAlign = TextAlign.Center
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = "Última conexión",
+                                    color = BurgundyQR,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
 
-                        Spacer(modifier = Modifier.height(24.dp))
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    text = currentTime,
+                                    fontFamily = patria,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 16.sp,
+                                    color = NeutralBlackQR,
+                                    textAlign = TextAlign.Center
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = "Hora",
+                                    color = BurgundyQR,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
                     }
+
+                    Spacer(modifier = Modifier.height(40.dp))
                 }
             }
         }
@@ -228,8 +332,9 @@ fun GenerateQRScreen(navController: NavHostController) {
         modifier = Modifier.fillMaxSize()
     ) { paddingValues ->
 
-        Box(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
 
+            // 🔹 FONDO
             Image(
                 painter = painterResource(id = R.drawable.bg_app),
                 contentDescription = null,
@@ -237,35 +342,66 @@ fun GenerateQRScreen(navController: NavHostController) {
                 modifier = Modifier.fillMaxSize()
             )
 
+            // 🔹 OVERLAY CLARO
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.White.copy(alpha = 0.65f))
+            )
+
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(paddingValues)
-                    .padding(16.dp)
-                    .verticalScroll(rememberScrollState()),
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
 
-                Text(
-                    text = "Generador de QR",
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF9D2449),
-                    modifier = Modifier.padding(vertical = 16.dp)
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // 🔹 LOGO
+                Image(
+                    painter = painterResource(R.drawable.headerimage),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxWidth(0.5f)
                 )
 
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // 🔹 TÍTULO
+                Text(
+                    text = "Generador de QR",
+                    fontFamily = patria,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = BurgundyQR
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                // Separador dorado
+                Box(
+                    modifier = Modifier
+                        .size(width = 48.dp, height = 2.dp)
+                        .background(GoldQR, RoundedCornerShape(1.dp))
+                )
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // 🔹 CARD DE INPUT
                 Card(
                     modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = Color.White.copy(alpha = 0.95f)
+                        containerColor = Color.White.copy(alpha = 0.92f)
                     ),
                     elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
                             text = "Ingresa el protocolo (formato: campo1|campo2|campo3|...)",
-                            fontSize = 14.sp,
-                            color = Color.Gray,
+                            fontSize = 12.sp,
+                            color = CoolGrayQR,
                             textAlign = TextAlign.Center,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -275,20 +411,36 @@ fun GenerateQRScreen(navController: NavHostController) {
                         OutlinedTextField(
                             value = inputText,
                             onValueChange = { inputText = it },
-                            label = { Text("Protocolo") },
+                            label = {
+                                Text(
+                                    "Protocolo",
+                                    color = BurgundyQR,
+                                    fontSize = 12.sp
+                                )
+                            },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(200.dp),
-                            maxLines = 10
+                                .height(180.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            maxLines = 10,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor   = Color.White.copy(alpha = 0.9f),
+                                unfocusedContainerColor = Color.White.copy(alpha = 0.75f),
+                                focusedBorderColor      = BurgundyQR,
+                                unfocusedBorderColor    = CoolGrayQR.copy(alpha = 0.5f),
+                                focusedLabelColor       = BurgundyQR,
+                                cursorColor             = BurgundyQR
+                            )
                         )
                     }
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
 
+                // 🔹 BOTONES
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Button(
                         onClick = {
@@ -302,98 +454,132 @@ fun GenerateQRScreen(navController: NavHostController) {
                                 Log.e("QR_GENERATOR", "Error generando QR", e)
                             }
                         },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp),
+                        shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF9D2449)
+                            containerColor = BurgundyQR,
+                            contentColor = Color.White
                         )
                     ) {
-                        Text("Generar QR")
+                        Text(
+                            "Generar QR",
+                            fontFamily = patria,
+                            fontSize = 14.sp
+                        )
                     }
 
                     OutlinedButton(
                         onClick = { inputText = getSampleProtocol() },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.5.dp, BurgundyQR)
                     ) {
-                        Text("Ejemplo", color = Color(0xFF9D2449))
+                        Text(
+                            "Ejemplo",
+                            color = BurgundyQR,
+                            fontFamily = patria,
+                            fontSize = 14.sp
+                        )
                     }
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
 
+                // 🔹 ERROR
                 errorMessage?.let { error ->
                     Card(
                         modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
                         colors = CardDefaults.cardColors(
                             containerColor = Color(0xFFFFEBEE)
                         )
                     ) {
                         Text(
                             text = error,
-                            color = Color.Red,
+                            color = Color(0xFF9B2247),
+                            fontSize = 13.sp,
                             modifier = Modifier.padding(16.dp)
                         )
                     }
                     Spacer(modifier = Modifier.height(16.dp))
                 }
 
+                // 🔹 QR GENERADO
                 qrBitmap?.let { bitmap ->
                     Card(
                         modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
                         colors = CardDefaults.cardColors(
                             containerColor = Color.White.copy(alpha = 0.95f)
                         ),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
                     ) {
                         Column(
-                            modifier = Modifier.padding(16.dp),
+                            modifier = Modifier.padding(20.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
                                 text = "Código QR Generado",
+                                fontFamily = patria,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 18.sp,
-                                color = Color(0xFF9D2449),
+                                fontSize = 16.sp,
+                                color = BurgundyQR,
                                 modifier = Modifier.padding(bottom = 16.dp)
                             )
 
-                            Image(
-                                bitmap = bitmap.asImageBitmap(),
-                                contentDescription = "Código QR",
-                                modifier = Modifier.size(300.dp)
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(Color.White)
+                                    .padding(8.dp)
+                            ) {
+                                Image(
+                                    bitmap = bitmap.asImageBitmap(),
+                                    contentDescription = "Código QR",
+                                    modifier = Modifier.size(280.dp)
+                                )
+                            }
 
                             Spacer(modifier = Modifier.height(16.dp))
 
                             Text(
                                 text = "Compatible con ScanQR",
-                                color = Color(0xFF4CAF50),
-                                fontSize = 14.sp,
+                                color = Color(0xFF1E5B4F),
+                                fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold
                             )
 
                             Text(
                                 text = "Formato Ionic: Base64 → LZString UTF-16",
-                                color = Color.Gray,
-                                fontSize = 12.sp
+                                color = CoolGrayQR,
+                                fontSize = 11.sp
                             )
                         }
                     }
+
+                    Spacer(modifier = Modifier.height(16.dp))
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
-
+                // 🔹 INFO
                 Card(
                     modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = Color.White.copy(alpha = 0.95f)
-                    )
+                        containerColor = Color.White.copy(alpha = 0.92f)
+                    ),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
                             text = "ℹ️ Información",
+                            fontFamily = patria,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp,
-                            color = Color(0xFF9D2449),
+                            fontSize = 14.sp,
+                            color = BurgundyQR,
                             modifier = Modifier.padding(bottom = 8.dp)
                         )
                         Text(
@@ -401,12 +587,14 @@ fun GenerateQRScreen(navController: NavHostController) {
                                     "• Usa el mismo formato que Ionic\n" +
                                     "• Compatible 100% con tu ScanQR\n" +
                                     "• Presiona 'Ejemplo' para ver el formato",
-                            fontSize = 14.sp,
-                            color = Color.Gray,
-                            lineHeight = 20.sp
+                            fontSize = 13.sp,
+                            color = NeutralBlackQR,
+                            lineHeight = 18.sp
                         )
                     }
                 }
+
+                Spacer(modifier = Modifier.height(32.dp))
             }
         }
     }

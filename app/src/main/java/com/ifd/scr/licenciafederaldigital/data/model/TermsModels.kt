@@ -21,7 +21,6 @@ data class SignUpUser(
     val contrasena : String
 )
 data class responseForms(
-    //val message: String
     val send_sms: String,
     val codigo: String,
     val nombre: String,

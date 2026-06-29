@@ -6,6 +6,8 @@ import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -15,12 +17,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -28,26 +32,31 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
-import mx.sct.licencia.R
+import mx.sct.licencia.ferroviaria.R
 import com.ifd.scr.licenciafederaldigital.data.database.AppDatabase
 import com.ifd.scr.licenciafederaldigital.navigation.BottomBar
+import com.ifd.scr.licenciafederaldigital.ui.theme.patria
 import com.ifd.scr.licenciafederaldigital.util.UserPrefs
 import com.ifd.scr.licenciafederaldigital.viewmodel.LicenseViewModel
+
+
+
+// ── Paleta unificada ────────────────────────────────────────
+private val NeutralBlackPN = Color(0xFF161A1D)
+private val BurgundyPN     = Color(0xFF611232)
+private val CoolGrayPN     = Color(0xFF98989A)
+private val GoldPN         = Color(0xFFA57F2C)
 
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @Composable
 fun PageNav(navController: NavHostController) {
-    val context = LocalContext.current
+    val context       = LocalContext.current
     val configuration = LocalConfiguration.current
-    val screenWidth = configuration.screenWidthDp.dp
+    val screenWidth   = configuration.screenWidthDp.dp
     val isSmallScreen = screenWidth < 360.dp
-    val isMediumScreen = screenWidth in 360.dp..600.dp
 
-    // Tamaños de fuente adaptativos
-    val titleFontSize = if (isSmallScreen) 20.sp else 24.sp
-    val remarkFontSize = if (isSmallScreen) 18.sp else 22.sp
-    val horizontalPadding = if (isSmallScreen) 12.dp else 16.dp
-    val verticalSpacing = if (isSmallScreen) 16.dp else 24.dp
+    val titleFontSize     = if (isSmallScreen) 20.sp else 22.sp
+    val horizontalPadding = if (isSmallScreen) 16.dp else 20.dp
 
     val database: AppDatabase = AppDatabase.getDatabase(context)
     val licenseViewModel: LicenseViewModel = viewModel(
@@ -56,14 +65,11 @@ fun PageNav(navController: NavHostController) {
 
     val activity = LocalContext.current as Activity
 
-    // Observar ambas fuentes de datos
+    // ── Sin cambios de backend ───────────────────────────────────────────────
     val localLicenseWithMedia by licenseViewModel.localLicenseWithMedia.collectAsState()
-    val localRemarks by licenseViewModel.localRemarks.collectAsState()
+    val localRemarks          by licenseViewModel.localRemarks.collectAsState()
+    val scannedLicense        by UserPrefs.getLicenciaScan(context).collectAsState(initial = null)
 
-    // Obtener datos del DataStore (Prioridad Principal)
-    val scannedLicense by UserPrefs.getLicenciaScan(context).collectAsState(initial = null)
-
-    // Lógica de Prioridad: DataStore > Base de Datos local
     val nombreTitular = when {
         scannedLicense != null -> {
             "${scannedLicense?.nombre} ${scannedLicense?.apellidoPaterno} ${scannedLicense?.apellidoMaterno}"
@@ -84,23 +90,22 @@ fun PageNav(navController: NavHostController) {
 
     LaunchedEffect(Unit) {
         UserPrefs.clearUpdate(context)
-        UserPrefs.setUpdate(context,"2")
+        UserPrefs.setUpdate(context, "2")
         licenseViewModel.loadLocalLicense(userId = 1)
         licenseViewModel.loadLocalRemarks(licenseId = 1)
     }
+    // ────────────────────────────────────────────────────────────────────────
 
     Scaffold(
         bottomBar = { BottomBar(navController) }
     ) { padding ->
-        BackHandler {
-            activity.finishAffinity()
-        }
 
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-        ) {
-            // Fondo
+        BackHandler { activity.finishAffinity() }
+
+        // ── CONTENEDOR PRINCIPAL con fondo ────────────────────────────────
+        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+
+            // 🔹 FONDO — sin cambios
             Image(
                 painter = painterResource(R.drawable.bg_app),
                 contentDescription = null,
@@ -108,248 +113,338 @@ fun PageNav(navController: NavHostController) {
                 modifier = Modifier.fillMaxSize()
             )
 
+            // 🔹 OVERLAY — sin cambios
             Box(
                 modifier = Modifier
                     .fillMaxSize()
+                    .background(Color.White.copy(alpha = 0.65f))
             )
 
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(bottom = 90.dp)
-            ) {
-                // Header Logo
-                Spacer(modifier = Modifier.height(34.dp))
+            // ── ESTRUCTURA: encabezado fijo + contenido scrolleable ────────
+            Column(modifier = Modifier.fillMaxSize()) {
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = horizontalPadding, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Image(
-                        painter = painterResource(R.drawable.bg_forms),
-                        contentDescription = null,
-                        modifier = Modifier
-                            .height(60.dp)
-                            .fillMaxWidth(0.7f)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Text(
-                    text = "Licencia Federal Digital",
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = horizontalPadding),
-                    textAlign = TextAlign.Center,
-                    fontSize = titleFontSize,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF9D2449)
-                )
-
-                Text(
-                    text = when {
-                        scannedLicense?.transporte != null -> {
-                            if (scannedLicense!!.transporte == 2) "De Conductor" else ""
-                        }
-                        localLicenseWithMedia?.license?.transporte != null -> {
-                            if (localLicenseWithMedia!!.license.transporte == 2) "De Conductor" else ""
-                        }
-                        else -> ""
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = horizontalPadding),
-                    fontSize = 24.sp,
-                    textAlign = TextAlign.Center,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF9D2449)
-                )
-
-                Spacer(modifier = Modifier.height(verticalSpacing))
-
-                // Foto y Nombre
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = horizontalPadding),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(modifier = Modifier.weight(0.45f).padding(end = 8.dp)) {
-                        val profileImage = remember(base64Imagen) {
-                            base64ToImageBitmapEPI(base64Imagen)
-                        }
-
-                        if (profileImage != null) {
-                            Image(
-                                bitmap = profileImage,
-                                contentDescription = "Foto del titular",
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .aspectRatio(0.75f)
-                                    .clip(RoundedCornerShape(16.dp)),
-                                contentScale = ContentScale.Crop
-                            )
-                        } else {
-                            Image(
-                                painter = painterResource(R.drawable.image_ic),
-                                contentDescription = "Foto por defecto",
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .aspectRatio(0.75f)
-                                    .clip(RoundedCornerShape(16.dp)),
-                                contentScale = ContentScale.Crop
-                            )
-                        }
-                    }
-
-                    Column(
-                        modifier = Modifier
-                            .weight(0.55f)
-                            .padding(start = 8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = nombreTitular,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp,
-                            textAlign = TextAlign.Center,
-                            lineHeight = 24.sp
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(verticalSpacing))
-
+                // ════════════════════════════════════════════════════════════
+                // ENCABEZADO FIJO — NO hace scroll (sin cambios de diseño)
+                // ════════════════════════════════════════════════════════════
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = horizontalPadding)
+                        .padding(horizontal = horizontalPadding),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    // Num Expediente
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        Text(
-                            text = when {
-                                scannedLicense != null -> "${scannedLicense?.numExpedienteMed}"
-                                localLicenseWithMedia != null -> "${localLicenseWithMedia!!.license.num_expediente_med}"
-                                else -> ""
-                            },
-                            fontWeight = FontWeight.Bold,
-                            fontSize = remarkFontSize,
-                            color = Color.Black,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(8.dp)
-                        )
-                        Text(
-                            text = "No. Expediente",
-                            color = Color(0xFF9D2449),
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
+                    Spacer(modifier = Modifier.height(24.dp))
 
-                    Spacer(modifier = Modifier.height(30.dp))
-
-                    // CURP
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        Text(
-                            text = when {
-                                scannedLicense != null -> "${scannedLicense?.curp}"
-                                localLicenseWithMedia != null -> "${localLicenseWithMedia!!.license.curp}"
-                                else -> ""
-                            },
-                            fontWeight = FontWeight.Bold,
-                            fontSize = remarkFontSize,
-                            color = Color.Black,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(8.dp)
-                        )
-                        Text(
-                            text = "CURP",
-                            color = Color(0xFF9D2449),
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(30.dp))
-
-                    // Nacionalidad
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            nacionalidadTitular,
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            "Nacionalidad",
-                            color = Color(0xFF9D2449),
-                            fontSize = 14.sp
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(30.dp))
-
-                    Text(
-                        "Observaciones",
-                        color = Color(0xFF9D2449),
-                        fontSize = 16.sp,
-                        modifier = Modifier.fillMaxWidth(),
-                        textAlign = TextAlign.Center
+                    // Logo — sin cambios
+                    Image(
+                        painter = painterResource(R.drawable.headerimage),
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxWidth(0.54f)
                     )
 
-                    Spacer(modifier = Modifier.height(30.dp))
+                    Spacer(modifier = Modifier.height(20.dp))
 
-                    // Observaciones: DataStore primero, luego BD local
+                    // Título — sin cambios
+                    Text(
+                        text = "Licencia Federal Digital",
+                        fontFamily = patria,
+                        fontSize = titleFontSize,
+                        fontWeight = FontWeight.Bold,
+                        color = BurgundyPN,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    val tipoTransporteText = when {
+                        scannedLicense?.transporte != null ->
+                            if (scannedLicense!!.transporte == 3) "Ferroviaria" else ""
+                        localLicenseWithMedia?.license?.transporte != null ->
+                            if (localLicenseWithMedia!!.license.transporte == 3) "Ferroviaria" else ""
+                        else -> ""
+                    }
+
+                    if (tipoTransporteText.isNotEmpty()) {
+                        Text(
+                            text = tipoTransporteText,
+                            fontFamily = patria,
+                            fontSize = titleFontSize,
+                            fontWeight = FontWeight.Bold,
+                            color = BurgundyPN,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+
+                    // Línea dorada — sin cambios
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Box(
+                        modifier = Modifier
+                            .size(width = 48.dp, height = 2.dp)
+                            .background(GoldPN, RoundedCornerShape(1.dp))
+                    )
+
+
+
+                    Spacer(modifier = Modifier.height(20.dp))
+                }
+
+                // ════════════════════════════════════════════════════════════
+                // CONTENIDO SCROLLEABLE — foto en adelante
+                // ════════════════════════════════════════════════════════════
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = horizontalPadding),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+
+                    // ── FOTO + NOMBRE ─────────────────────────────────────
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        // CAMBIO: Marco guinda a la foto igual que en la credencial
+                        // Para ajustar el tamaño del marco modifica border width (actualmente 3.dp)
+                        // Para ajustar el radio de las esquinas modifica RoundedCornerShape (actualmente 14.dp)
+                        Box(
+                            modifier = Modifier
+                                .weight(0.42f)
+                                .shadow(
+                                    elevation = 6.dp,
+                                    shape = RoundedCornerShape(14.dp),
+                                    ambientColor = Color.Black,
+                                    spotColor = Color.Black
+                                )
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(Color.White)
+                                .border(
+                                    width = 3.dp,           // MODIFICA AQUÍ — grosor del marco
+                                    color = BurgundyPN,     // MODIFICA AQUÍ — color del marco
+                                    shape = RoundedCornerShape(14.dp)
+                                )
+                                .padding(4.dp)
+                        ) {
+                            val profileImage = remember(base64Imagen) {
+                                base64ToImageBitmapEPI(base64Imagen)
+                            }
+                            if (profileImage != null) {
+                                Image(
+                                    bitmap = profileImage,
+                                    contentDescription = "Foto del titular",
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .aspectRatio(0.75f),
+                                    contentScale = ContentScale.Crop
+                                )
+                            } else {
+                                Image(
+                                    painter = painterResource(R.drawable.image_ic),
+                                    contentDescription = "Foto por defecto",
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .aspectRatio(0.75f),
+                                    contentScale = ContentScale.Crop
+                                )
+                            }
+                        }
+
+                        // CAMBIO: Nombre en color verde (gobmx_green) con fuente Patria
+                        // Para modificar el color del nombre cambia colorResource aquí:
+                        Text(
+                            text = nombreTitular,
+                            fontFamily = patria,                                  // Patria: nombre es dato importante
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 20.sp,
+                            color = colorResource(id = R.color.gobmx_green),      // MODIFICA AQUÍ — color del nombre
+                            textAlign = TextAlign.Center,
+                            lineHeight = 22.sp,
+                            modifier = Modifier.weight(0.58f)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(5.dp))
+
+                    SectionDividerPN()
+                    Spacer(modifier = Modifier.height(5.dp))
+                    // ── DATOS PERSONALES en dos columnas para aprovechar espacio ──
+                    // CAMBIO: Expediente y CURP en la misma fila para reducir altura
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        // No. Expediente — columna izquierda
+                        InfoItemPN(
+                            label = "No. Expediente",
+                            value = when {
+                                scannedLicense != null        -> "${scannedLicense?.numExpedienteMed}"
+                                localLicenseWithMedia != null -> "${localLicenseWithMedia!!.license.num_expediente_med}"
+                                else                          -> ""
+                            },
+                            // MODIFICA AQUÍ para cambiar el tamaño del valor de Expediente:
+                            valueFontSize = 17.sp,  // MODIFICA AQUÍ
+                            modifier = Modifier.weight(1f)
+                        )
+
+                        InfoItemPN(
+                            // Nacionalidad — fila completa centrada
+                                label = "Nacionalidad",
+                                value = nacionalidadTitular,
+                                // MODIFICA AQUÍ para cambiar el tamaño del valor de Nacionalidad:
+                                valueFontSize = 17.sp,  // MODIFICA AQUÍ
+                                modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(19.dp))
+
+                    // CURP — fila completa centrada
+                    InfoItemPN(
+                        label = "CURP",
+                        value = when {
+                            scannedLicense != null        -> "${scannedLicense?.curp}"
+                            localLicenseWithMedia != null -> "${localLicenseWithMedia!!.license.curp}"
+                            else                          -> ""
+                        },
+                        // MODIFICA AQUÍ para cambiar el tamaño del valor de CURP:
+                        valueFontSize = 17.sp,  // MODIFICA AQUÍ — más pequeño porque el CURP es largo
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(5.dp))
+                    SectionDividerPN()
+                    Spacer(modifier = Modifier.height(5.dp))
+                    // ── OBSERVACIONES ─────────────────────────────────────
+                    // CAMBIO: "OBSERVACIONES" mantiene fuente Patria (dato importante)
+                    Text(
+                        text = "OBSERVACIONES",
+                        fontFamily = patria,        // Patria: encabezado de sección importante
+                        color = BurgundyPN,
+                        // MODIFICA AQUÍ para cambiar el tamaño del título de observaciones:
+                        fontSize = 16.sp,           // MODIFICA AQUÍ (era 13.sp)
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.5.sp,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // Observaciones — sin cambios de backend
                     if (scannedLicense?.observaciones != null) {
                         val obs = scannedLicense!!.observaciones
-                        ObservationRow("LENTES", obs.LENTES ?: "NO", remarkFontSize)
-                        ObservationRow("DIABETES", obs.DIABETES ?: "NO", remarkFontSize)
-                        ObservationRow("HIPERTENSIÓN", obs.HIPERTENSION ?: "NO", remarkFontSize)
+                        obs.LENTES?.takeIf { it.isNotBlank() }?.let {
+                            ObservationRow("LENTES", it)
+                        }
+                        obs.DIABETES?.takeIf { it.isNotBlank() }?.let {
+                            ObservationRow("DIABETES", it)
+                        }
+                        obs.HIPERTENSION?.takeIf { it.isNotBlank() }?.let {
+                            ObservationRow("HIPERTENSIÓN", it)
+                        }
                     } else if (!localRemarks.isNullOrEmpty()) {
-                        localRemarks?.forEach { remark ->
-                            ObservationRow(remark.name ?: "", remark.value ?: "", remarkFontSize)
+                        localRemarks!!.forEach { remark ->
+                            val label = remark.name
+                            val value = remark.value
+                            if (!label.isNullOrBlank() && !value.isNullOrBlank()) {
+                                ObservationRow(label, value)
+                            }
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(120.dp))
+                    Spacer(modifier = Modifier.height(24.dp))
                 }
             }
         }
     }
 }
 
+// ─── Item de información ────────────────────────────────────────────────────
+// CAMBIO: Se agregó modifier para poder usarlo en Row (weight) o fillMaxWidth
+// CAMBIO: Fuente cambiada a sistema (sin Patria) — los datos no son "importantes"
+//         Solo el nombre y OBSERVACIONES usan Patria
 @Composable
-fun ObservationRow(label: String, value: String, fontSize: androidx.compose.ui.unit.TextUnit) {
+private fun InfoItemPN(
+    label: String,
+    value: String,
+    valueFontSize: androidx.compose.ui.unit.TextUnit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        // Valor del dato — sin Patria, dato informativo
+        // MODIFICA AQUÍ para cambiar el tamaño de los valores en general:
+        Text(
+            text = value.ifEmpty { "—" },
+            fontWeight = FontWeight.Bold,   // Sin fontFamily = patria (solo datos, no encabezados)
+            fontSize = valueFontSize,
+            color = NeutralBlackPN,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        // Etiqueta del campo — guinda, pequeña
+        // MODIFICA AQUÍ para cambiar el tamaño de las etiquetas (No. Expediente, CURP, etc.):
+        Text(
+            text = label.uppercase(),
+            color = BurgundyPN,
+            fontSize = 12.sp,               // MODIFICA AQUÍ — tamaño de etiquetas
+            fontWeight = FontWeight.Medium,
+            letterSpacing = 0.6.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+// ─── Separador sutil ────────────────────────────────────────────────────────
+@Composable
+private fun SectionDividerPN() {
+    Box(
+        modifier = Modifier
+            .padding(horizontal = 32.dp, vertical = 18.dp)
+            .fillMaxWidth()
+            .height(1.dp)
+            .background(CoolGrayPN.copy(alpha = 0.3f))
+    )
+}
+
+// ─── Fila de observación ────────────────────────────────────────────────────
+// CAMBIO: Se quitó el parámetro fontSize — se unifica en un tamaño fijo legible
+// CAMBIO: Fuente Patria se mantiene aquí porque son datos que remarcan condiciones médicas
+// Para modificar el tamaño del texto de observaciones cambia el fontSize aquí:
+@Composable
+fun ObservationRow(
+    label: String,
+    value: String
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly
+            .padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            label,
+            text = label,
             modifier = Modifier.weight(1f),
+            fontFamily = patria,            // Patria: condición médica importante
             textAlign = TextAlign.Center,
             fontWeight = FontWeight.Bold,
-            fontSize = fontSize
+            fontSize = 16.sp,              // MODIFICA AQUÍ — tamaño del nombre de la observación
+            color = BurgundyPN
         )
         Text(
-            value,
+            text = value,
             modifier = Modifier.weight(1f),
+            fontFamily = patria,            // Patria: valor de condición médica importante
             textAlign = TextAlign.Center,
             fontWeight = FontWeight.Bold,
-            fontSize = fontSize
+            fontSize = 16.sp,              // MODIFICA AQUÍ — tamaño del valor de la observación
+            color = NeutralBlackPN
         )
     }
 }
@@ -358,8 +453,8 @@ fun base64ToImageBitmapEPI(base64: String?): ImageBitmap? {
     if (base64.isNullOrEmpty()) return null
     return try {
         val cleanBase64 = base64.substringAfter(",")
-        val imageBytes = Base64.decode(cleanBase64, Base64.DEFAULT)
-        val bitmap = BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size)
+        val imageBytes  = Base64.decode(cleanBase64, Base64.DEFAULT)
+        val bitmap      = BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size)
         bitmap?.asImageBitmap()
     } catch (e: Exception) {
         null

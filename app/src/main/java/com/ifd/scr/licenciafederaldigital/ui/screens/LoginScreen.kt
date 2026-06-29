@@ -40,9 +40,10 @@ import androidx.fragment.app.FragmentActivity
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.core.content.ContextCompat
-import mx.sct.licencia.R
+import mx.sct.licencia.ferroviaria.R
 import com.ifd.scr.licenciafederaldigital.data.database.AppDatabase
 import com.ifd.scr.licenciafederaldigital.util.UserPrefs
 import kotlinx.coroutines.launch
@@ -61,10 +62,29 @@ fun LoginPin(navController: NavController) {
 
     var biometricAvailable by remember { mutableStateOf(false) }
     var biometricPromptShown by remember { mutableStateOf(false) }
+    // Guardamos qué tipo de autenticador se usará para mostrar el ícono correcto
+    var authenticatorType by remember { mutableStateOf<Int?>(null) }
     val coroutineScope = rememberCoroutineScope()
 
-    BackHandler(enabled = true) {
+    BackHandler(enabled = true) {}
 
+    fun resolveAuthenticator(): Int? {
+        val bm = BiometricManager.from(context)
+        return when {
+            bm.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) ==
+                    BiometricManager.BIOMETRIC_SUCCESS ->
+                BiometricManager.Authenticators.BIOMETRIC_STRONG
+
+            bm.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK) ==
+                    BiometricManager.BIOMETRIC_SUCCESS ->
+                BiometricManager.Authenticators.BIOMETRIC_WEAK
+
+            bm.canAuthenticate(BiometricManager.Authenticators.DEVICE_CREDENTIAL) ==
+                    BiometricManager.BIOMETRIC_SUCCESS ->
+                BiometricManager.Authenticators.DEVICE_CREDENTIAL
+
+            else -> null
+        }
     }
 
     fun showBiometricPrompt(onSuccess: () -> Unit) {
@@ -72,6 +92,24 @@ fun LoginPin(navController: NavController) {
             Toast.makeText(context, "Error: No se puede acceder a la actividad", Toast.LENGTH_SHORT).show()
             return
         }
+
+        val authenticator = resolveAuthenticator()
+
+        if (authenticator == null) {
+            biometricAvailable = false
+            focusRequester.requestFocus()
+            return
+        }
+
+        val subtitleText = when (authenticator) {
+            BiometricManager.Authenticators.BIOMETRIC_STRONG ->
+                "Usa reconocimiento facial o huella digital"
+            BiometricManager.Authenticators.BIOMETRIC_WEAK ->
+                "Usa reconocimiento facial o huella digital"
+            else ->
+                "Usa el desbloqueo de tu teléfono"
+        }
+
         val executor = ContextCompat.getMainExecutor(context)
         val biometricPrompt = BiometricPrompt(
             activity,
@@ -79,9 +117,10 @@ fun LoginPin(navController: NavController) {
             object : BiometricPrompt.AuthenticationCallback() {
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                     super.onAuthenticationError(errorCode, errString)
-
+                    Log.e("BIOMETRIC_ERROR", "Code: $errorCode - $errString")
                     if (errorCode == BiometricPrompt.ERROR_USER_CANCELED ||
-                        errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON) {
+                        errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON
+                    ) {
                         focusRequester.requestFocus()
                     } else {
                         Toast.makeText(
@@ -108,8 +147,13 @@ fun LoginPin(navController: NavController) {
 
         val promptInfo = BiometricPrompt.PromptInfo.Builder()
             .setTitle("Autenticación Biométrica")
-            .setSubtitle("Usa tu huella digital o reconocimiento facial")
-            .setNegativeButtonText("Usar PIN")
+            .setSubtitle(subtitleText)
+            .setAllowedAuthenticators(authenticator)
+            .apply {
+                if (authenticator != BiometricManager.Authenticators.DEVICE_CREDENTIAL) {
+                    setNegativeButtonText("Usar PIN")
+                }
+            }
             .build()
 
         biometricPrompt.authenticate(promptInfo)
@@ -118,12 +162,27 @@ fun LoginPin(navController: NavController) {
     LaunchedEffect(Unit) {
         UserPrefs.clearLicenciaScan(context)
         UserPrefs.clearUpdate(context)
-        val biometricManager = BiometricManager.from(context)
-        val result = biometricManager.canAuthenticate(
-            BiometricManager.Authenticators.BIOMETRIC_STRONG or
-                    BiometricManager.Authenticators.BIOMETRIC_WEAK
-        )
-        biometricAvailable = result == BiometricManager.BIOMETRIC_SUCCESS
+
+        val bm = BiometricManager.from(context)
+
+        val strongOk = bm.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) ==
+                BiometricManager.BIOMETRIC_SUCCESS
+        val weakOk = bm.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK) ==
+                BiometricManager.BIOMETRIC_SUCCESS
+        val credentialOk = bm.canAuthenticate(BiometricManager.Authenticators.DEVICE_CREDENTIAL) ==
+                BiometricManager.BIOMETRIC_SUCCESS
+
+        biometricAvailable = strongOk || weakOk || credentialOk
+
+        // Guardamos el tipo para mostrar el ícono correcto en el botón
+        authenticatorType = when {
+            strongOk -> BiometricManager.Authenticators.BIOMETRIC_STRONG
+            weakOk   -> BiometricManager.Authenticators.BIOMETRIC_WEAK
+            credentialOk -> BiometricManager.Authenticators.DEVICE_CREDENTIAL
+            else -> null
+        }
+
+        Log.d("BIOMETRIC_CHECK", "Strong: $strongOk | Weak: $weakOk | Credential: $credentialOk | Available: $biometricAvailable")
 
         if (biometricAvailable && !biometricPromptShown && activity != null) {
             biometricPromptShown = true
@@ -131,21 +190,28 @@ fun LoginPin(navController: NavController) {
             showBiometricPrompt {
                 Log.e("BIOMETRIC_NAVIGATE", "Navegando a license_preview...")
                 coroutineScope.launch {
-                    UserPrefs.setUpdate(context,"1")
+                    UserPrefs.setUpdate(context, "1")
                     val savedPin = database.userDao().pinDao()?.pin
                     navController.navigate("license_preview/${savedPin}") {
                         popUpTo("login_pin") { inclusive = true }
                     }
                 }
             }
+        } else if (!biometricAvailable) {
+            focusRequester.requestFocus()
         }
     }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = Color.Transparent) {
+        color = Color.Transparent
+    ) {
         Scaffold { paddingValues ->
-            Box(modifier = Modifier.fillMaxSize().navigationBarsPadding()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .navigationBarsPadding()
+            ) {
                 Image(
                     painter = painterResource(id = R.drawable.bg_app),
                     contentDescription = "Background",
@@ -158,9 +224,8 @@ fun LoginPin(navController: NavController) {
                     contentDescription = "Logo",
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(paddingValues.calculateTopPadding()+8.dp)
+                        .padding(paddingValues.calculateTopPadding() + 8.dp)
                 )
-                // ← CAMBIO: se agregó .verticalScroll(rememberScrollState())
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -214,9 +279,8 @@ fun LoginPin(navController: NavController) {
                             onClick = {
                                 Log.e("BIOMETRIC_CLICK", "Botón presionado")
                                 showBiometricPrompt {
-                                    Log.e("BIOMETRIC_NAVIGATE", "Navegando a license_preview...")
-
                                     coroutineScope.launch {
+                                        UserPrefs.setUpdate(context, "1")
                                         val savedPin = database.userDao().pinDao()?.pin
                                         navController.navigate("license_preview/${savedPin}") {
                                             popUpTo("login_pin") { inclusive = true }
@@ -233,23 +297,35 @@ fun LoginPin(navController: NavController) {
                                 Color(0xFF9D2449)
                             )
                         ) {
+                            // Ícono y texto cambian según el método disponible
                             Icon(
-                                Icons.Default.Fingerprint,
+                                imageVector = when (authenticatorType) {
+                                    BiometricManager.Authenticators.BIOMETRIC_WEAK ->
+                                        Icons.Default.Face
+                                    else ->
+                                        Icons.Default.Fingerprint
+                                },
                                 contentDescription = null,
                                 modifier = Modifier.size(24.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Usar Biometría")
+                            Text(
+                                when (authenticatorType) {
+                                    BiometricManager.Authenticators.BIOMETRIC_STRONG ->
+                                        "Usar Huella o Rostro"
+                                    BiometricManager.Authenticators.BIOMETRIC_WEAK ->
+                                        "Usar Reconocimiento Facial"
+                                    else ->
+                                        "Usar Biometría"
+                                }
+                            )
                         }
-
                     }
 
-
                     Spacer(modifier = Modifier.height(24.dp))
+
                     OutlinedButton(
-                        onClick = {
-                            navController.navigate("scan_qr")
-                        },
+                        onClick = { navController.navigate("scan_qr") },
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.outlinedButtonColors(
                             contentColor = Color(0xFF9D2449)
@@ -261,13 +337,13 @@ fun LoginPin(navController: NavController) {
                     ) {
                         Text("Validar Otra Licencia")
                     }
+
                     Button(
                         onClick = {
                             if (pinConfirm.length == 4) {
-
                                 coroutineScope.launch {
+                                    UserPrefs.setUpdate(context, "1")
                                     val savedPin = database.userDao().pinDao()?.pin
-
                                     if (savedPin == pinConfirm) {
                                         navController.navigate("license_preview/${savedPin}")
                                     } else {
@@ -291,15 +367,7 @@ fun LoginPin(navController: NavController) {
                 }
             }
         }
-
     }
-
-    LaunchedEffect(Unit) {
-        if (!biometricAvailable) {
-            focusRequester.requestFocus()
-        }
-    }
-
 }
 
 @Composable
@@ -312,9 +380,7 @@ fun OtpInputFieldPINLogin(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable {
-                focusRequester.requestFocus()
-            },
+            .clickable { focusRequester.requestFocus() },
         contentAlignment = Alignment.Center
     ) {
         TextField(
@@ -324,9 +390,7 @@ fun OtpInputFieldPINLogin(
                 .fillMaxWidth()
                 .focusRequester(focusRequester)
                 .alpha(0f),
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Number
-            ),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             singleLine = true,
             colors = TextFieldDefaults.colors(
                 focusedContainerColor = Color.Transparent,
@@ -336,7 +400,7 @@ fun OtpInputFieldPINLogin(
                 unfocusedIndicatorColor = Color.Transparent
             )
         )
-        Column(modifier = Modifier.fillMaxWidth()){
+        Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -351,17 +415,25 @@ fun OtpInputFieldPINLogin(
             }
 
             val context = LocalContext.current
-
             val database = AppDatabase.getDatabase(context)
             var forgetPin by remember { mutableStateOf(false) }
-            Row(modifier = Modifier.fillMaxWidth(),
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.End){
-                Text("Olvide mi PIN",modifier = Modifier.padding(10.dp).clickable{
-                    forgetPin = true
-                }, fontWeight = FontWeight.Bold, color = Color(0xFF9D2449))
+                horizontalArrangement = Arrangement.End
+            ) {
+                Text(
+                    "Olvide mi PIN",
+                    modifier = Modifier
+                        .padding(10.dp)
+                        .clickable { forgetPin = true },
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF9D2449)
+                )
             }
-            if(forgetPin == true){
+
+            if (forgetPin) {
                 ResetPinDialog(
                     showDialog = true,
                     onDismiss = { forgetPin = false },
@@ -371,11 +443,8 @@ fun OtpInputFieldPINLogin(
                 )
             }
         }
-
     }
-
 }
-
 
 @Composable
 fun OtpDigitBoxPINLogin(
@@ -402,9 +471,6 @@ fun OtpDigitBoxPINLogin(
         )
     }
 }
-
-
-
 
 @Composable
 @Preview(showBackground = true)

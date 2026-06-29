@@ -1,16 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-<!--
-    <color name="purple_200">#FFBB86FC</color>
-    <color name="purple_500">#FF6200EE</color>
-    <color name="purple_700">#FF3700B3</color>
-    <color name="teal_200">#FF03DAC5</color>
-    <color name="teal_700">#FF018786</color>
-    <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
--->
+
+    <!-- ═══════════════════════════════════════════════════════
+         PALETA INSTITUCIONAL GOB.MX 2024-2030
+         Guía gráfica V3 — Licencia Federal Digital
+         ═══════════════════════════════════════════════════════ -->
+
+    <!-- Guindas (principal y acento) -->
+    <color name="gobmx_burgundy">#611232</color>          <!-- Pantone 7421 — Malbec -->
+    <color name="gobmx_burgundy_alt">#9B2247</color>      <!-- Pantone 7420 — Grosella -->
+
+    <!-- Dorados -->
+    <color name="gobmx_gold">#A57F2C</color>              <!-- Pantone 1255 — Brocado -->
+    <color name="gobmx_cream">#E6D194</color>             <!-- Pantone 7402 — Risco -->
+
+    <!-- Verdes institucionales -->
+    <color name="gobmx_green_dark">#002F2A</color>        <!-- Pantone 627 -->
+    <color name="gobmx_green">#1E5B4F</color>             <!-- Pantone 626 -->
+
+    <!-- Neutros -->
+    <color name="gobmx_black">#161A1D</color>             <!-- Neutral Black C -->
+    <color name="gobmx_gray">#98989A</color>              <!-- Cool Gray 7 C -->
+    <color name="gobmx_gray_light">#E5E5E5</color>
+    <color name="gobmx_white">#FFFFFF</color>
 
     <color name="main_color">#FF9D2449</color>
-
+    <color name="guinda_color">#611232</color>
 
 </resources>

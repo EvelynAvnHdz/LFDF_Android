@@ -41,14 +41,14 @@ abstract class AppDatabase : RoomDatabase() {
 
 
                 val passphrase: ByteArray =
-                    SQLiteDatabase.getBytes("LicenciaFederalDigital2026".toCharArray())
+                    SQLiteDatabase.getBytes("LicenciaFederalDigitalFerroviaria2026".toCharArray())
 
                 val factory = SupportFactory(passphrase)
 
                 val instance = Room.databaseBuilder(
                     context.applicationContext,
                     AppDatabase::class.java,
-                    "sct.db"
+                    "sct_ferroviaria.db"
                 )
                     .openHelperFactory(factory)
                     .build()

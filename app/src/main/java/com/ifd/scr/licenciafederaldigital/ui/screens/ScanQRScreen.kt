@@ -20,12 +20,17 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -37,6 +42,7 @@ import com.google.mlkit.vision.barcode.BarcodeScannerOptions
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
+import com.ifd.scr.licenciafederaldigital.ui.theme.patria
 import com.ifd.scr.licenciafederaldigital.util.LZString
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
@@ -47,11 +53,16 @@ import kotlinx.coroutines.launch
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
-import com.journeyapps.barcodescanner.ScanContract
-import com.journeyapps.barcodescanner.ScanOptions
-import java.util.concurrent.Executors
-import kotlinx.coroutines.delay
 
+// ── Paleta unificada — sin cambios ──────────────────────────
+private val NeutralBlackSC  = Color(0xFF161A1D)
+private val BurgundySC      = Color(0xFF611232)
+private val BurgundyLightSC = Color(0xFF9B2247)
+private val GoldSC          = Color(0xFFA57F2C)
+private val GoldLightSC     = Color(0xFFE6D194)
+private val GreenSuccessSC  = Color(0xFF1E5B4F)
+
+// ── Backend sin cambios ──────────────────────────────────────
 val Context.dataStore by preferencesDataStore(name = "my_datastore")
 val QR_PROTOCOL_KEY = stringPreferencesKey("qr_protocol")
 
@@ -88,37 +99,26 @@ fun generateDenseQrCode(
         put(EncodeHintType.MARGIN, 0)
         put(EncodeHintType.QR_VERSION, qrVersion)
     }
-
-    val bitMatrix = QRCodeWriter().encode(
-        content,
-        BarcodeFormat.QR_CODE,
-        size,
-        size,
-        hints
-    )
-
+    val bitMatrix = QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, size, size, hints)
     val bitmap = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
     for (x in 0 until size) {
         for (y in 0 until size) {
-            bitmap.setPixel(
-                x,
-                y,
-                if (bitMatrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE
-            )
+            bitmap.setPixel(x, y, if (bitMatrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
         }
     }
     return bitmap
 }
+// ── Fin backend ──────────────────────────────────────────────
 
 @OptIn(ExperimentalGetImage::class)
 @Composable
 fun ScanQR(navController: NavController) {
-    val context = LocalContext.current
+    val context        = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val scope = rememberCoroutineScope()
+    val scope          = rememberCoroutineScope()
 
-    var isProcessing by remember { mutableStateOf(false) }
-    var scanAttempts by remember { mutableStateOf(0) }
+    var isProcessing  by remember { mutableStateOf(false) }
+    var scanAttempts  by remember { mutableStateOf(0) }
 
     var hasCameraPermission by remember {
         mutableStateOf(
@@ -129,17 +129,12 @@ fun ScanQR(navController: NavController) {
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        hasCameraPermission = granted
-    }
+    ) { granted -> hasCameraPermission = granted }
 
     LaunchedEffect(Unit) {
-        if (!hasCameraPermission) {
-            permissionLauncher.launch(Manifest.permission.CAMERA)
-        }
+        if (!hasCameraPermission) permissionLauncher.launch(Manifest.permission.CAMERA)
     }
 
-    // ⚡ Scanner ML Kit optimizado para QR densos
     val scanner = remember {
         BarcodeScanning.getClient(
             BarcodeScannerOptions.Builder()
@@ -148,14 +143,10 @@ fun ScanQR(navController: NavController) {
         )
     }
 
-    DisposableEffect(Unit) {
-        onDispose {
-            scanner.close()
-        }
-    }
+    DisposableEffect(Unit) { onDispose { scanner.close() } }
 
     if (hasCameraPermission) {
-        Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+        Box(modifier = Modifier.fillMaxSize().background(NeutralBlackSC)) {
             AndroidView(
                 factory = { ctx ->
                     val previewView = PreviewView(ctx)
@@ -166,70 +157,48 @@ fun ScanQR(navController: NavController) {
 
                         val preview = Preview.Builder()
                             .build()
-                            .also {
-                                it.setSurfaceProvider(previewView.surfaceProvider)
-                            }
+                            .also { it.setSurfaceProvider(previewView.surfaceProvider) }
 
                         val imageAnalyzer = ImageAnalysis.Builder()
-                            .setTargetResolution(android.util.Size(1920, 1080)) // ⚡ Alta resolución
+                            .setTargetResolution(android.util.Size(1920, 1080))
                             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                             .build()
                             .also { analysis ->
-                                analysis.setAnalyzer(
-                                    ContextCompat.getMainExecutor(ctx)
-                                ) { imageProxy ->
+                                analysis.setAnalyzer(ContextCompat.getMainExecutor(ctx)) { imageProxy ->
                                     if (!isProcessing) {
                                         val mediaImage = imageProxy.image
                                         if (mediaImage != null) {
                                             val image = InputImage.fromMediaImage(
-                                                mediaImage,
-                                                imageProxy.imageInfo.rotationDegrees
+                                                mediaImage, imageProxy.imageInfo.rotationDegrees
                                             )
-
                                             scanner.process(image)
                                                 .addOnSuccessListener { barcodes ->
                                                     scanAttempts++
-
                                                     for (barcode in barcodes) {
                                                         val qrText = barcode.rawValue
                                                         if (!isProcessing && qrText != null && qrText.isNotEmpty()) {
                                                             isProcessing = true
-
                                                             Log.d("ML_KIT", "QR detectado: ${qrText.take(50)}...")
-
                                                             scope.launch {
                                                                 try {
                                                                     val decompressed = LZString.decompressFromUTF16(qrText)
-                                                                    /*val protocol = String(
-                                                                        Base64.decode(decompressed, Base64.DEFAULT),
-                                                                        Charsets.UTF_8
-                                                                    )*/
                                                                     val protocol = String(
                                                                         Base64.decode(decompressed, Base64.DEFAULT),
                                                                         Charsets.ISO_8859_1
                                                                     )
-
                                                                     Log.e("Protocol New", protocol.toString())
-                                                                    if(protocol.length < 100){
-                                                                        Toast.makeText(context,"QR No valido para esta app",
-                                                                            Toast.LENGTH_SHORT).show()
+                                                                    if (protocol.length < 100) {
+                                                                        Toast.makeText(context, "QR No valido para esta app", Toast.LENGTH_SHORT).show()
                                                                         isProcessing = false
-                                                                    }else{
+                                                                    } else {
                                                                         context.saveProtocol(protocol)
-
-                                                                        Log.d("ML_KIT", "✓ Procesamiento exitoso")
-
                                                                         navController.navigate("license_preview/-1") {
                                                                             popUpTo("scan_qr") { inclusive = true }
                                                                         }
                                                                     }
                                                                 } catch (e: Exception) {
                                                                     Log.e("ML_KIT", "Error: ${e.message}", e)
-                                                                    Toast.makeText(
-                                                                        context,
-                                                                        "Error: ${e.message}",
-                                                                        Toast.LENGTH_SHORT
-                                                                    ).show()
+                                                                    Toast.makeText(context, "Error: ${e.message}", Toast.LENGTH_SHORT).show()
                                                                     isProcessing = false
                                                                 }
                                                             }
@@ -237,12 +206,8 @@ fun ScanQR(navController: NavController) {
                                                         }
                                                     }
                                                 }
-                                                .addOnFailureListener { e ->
-                                                    Log.e("ML_KIT", "Scan failed: ${e.message}")
-                                                }
-                                                .addOnCompleteListener {
-                                                    imageProxy.close()
-                                                }
+                                                .addOnFailureListener { e -> Log.e("ML_KIT", "Scan failed: ${e.message}") }
+                                                .addOnCompleteListener { imageProxy.close() }
                                         } else {
                                             imageProxy.close()
                                         }
@@ -253,29 +218,18 @@ fun ScanQR(navController: NavController) {
                             }
 
                         val cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
-
                         try {
                             cameraProvider.unbindAll()
-
-                            // ⚡ Bind con configuración optimizada
-                            val camera = cameraProvider.bindToLifecycle(
-                                lifecycleOwner,
-                                cameraSelector,
-                                preview,
-                                imageAnalyzer
-                            )
-
-                            // Habilitar tap to focus
+                            val camera = cameraProvider.bindToLifecycle(lifecycleOwner, cameraSelector, preview, imageAnalyzer)
                             previewView.setOnTouchListener { _, event ->
                                 if (event.action == android.view.MotionEvent.ACTION_DOWN) {
                                     val factory = previewView.meteringPointFactory
-                                    val point = factory.createPoint(event.x, event.y)
-                                    val action = androidx.camera.core.FocusMeteringAction.Builder(point).build()
+                                    val point   = factory.createPoint(event.x, event.y)
+                                    val action  = androidx.camera.core.FocusMeteringAction.Builder(point).build()
                                     camera.cameraControl.startFocusAndMetering(action)
                                     true
                                 } else false
                             }
-
                         } catch (e: Exception) {
                             Log.e("ML_KIT", "Camera binding failed: ${e.message}", e)
                         }
@@ -288,866 +242,389 @@ fun ScanQR(navController: NavController) {
 
             ScannerOverlayDense(isScanning = !isProcessing, scanAttempts = scanAttempts)
 
+            // ── PROCESANDO ──────────────────────────────────────────────────
             if (isProcessing) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.7f)),
+                        // CAMBIO: overlay de procesamiento más claro para no tapar todo
+                        // MODIFICA AQUÍ para ajustar la oscuridad al procesar:
+                        .background(NeutralBlackSC.copy(alpha = 0.75f)), // era 0.85f → MODIFICA AQUÍ
                     contentAlignment = Alignment.Center
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                        verticalArrangement = Arrangement.spacedBy(20.dp)
                     ) {
-                        CircularProgressIndicator(
-                            color = Color(0xFF9D2449),
-                            strokeWidth = 6.dp,
-                            modifier = Modifier.size(64.dp)
-                        )
+                        CircularProgressIndicator(color = GoldSC, strokeWidth = 4.dp, modifier = Modifier.size(56.dp))
                         Text(
                             text = "Procesando código QR...",
-                            color = Color.White,
-                            style = MaterialTheme.typography.titleMedium
+                            color = GoldLightSC,
+                            fontFamily = patria,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp,
+                            letterSpacing = 1.sp
                         )
                     }
                 }
             }
         }
     } else {
+        // ── PERMISO PENDIENTE ────────────────────────────────────────────────
         Box(
-            modifier = Modifier.fillMaxSize().background(Color.Black),
-            contentAlignment = Alignment.Center
-        ) {
-            CircularProgressIndicator(color = Color.White)
-        }
-    }
-}
-@Composable
-fun ScannerOverlayDense(isScanning: Boolean = true, scanAttempts: Int = 0) {
-    val infiniteTransition = rememberInfiniteTransition(label = "scanner")
-    val yOffset by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1200, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "scanLine"
-    )
-
-    val borderColor by animateColorAsState(
-        targetValue = if (isScanning) Color(0xFF00E5FF) else Color(0xFF9D2449),
-        animationSpec = tween(durationMillis = 300),
-        label = "borderColor"
-    )
-
-    Box(modifier = Modifier.fillMaxSize()) {
-        // Fondo semi-transparente más oscuro
-        Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.7f)))
-
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val screenWidth = maxWidth
-            // Marco más grande para capturar QR denso
-            val frameSize = (screenWidth * 0.85f).coerceAtMost(400.dp)
-
-            // Marco principal con borde más grueso
-            Box(
-                modifier = Modifier
-                    .size(frameSize)
-                    .align(Alignment.Center)
-                    .border(4.dp, borderColor, RoundedCornerShape(16.dp))
-                    .background(Color.White.copy(alpha = 0.05f))
-            )
-
-            // Línea de escaneo animada más visible
-            if (isScanning) {
-                Canvas(
-                    modifier = Modifier
-                        .size(frameSize)
-                        .align(Alignment.Center)
-                ) {
-                    val y = size.height * yOffset
-
-                    // Línea principal brillante
-                    drawLine(
-                        color = Color(0xFF9D2449),
-                        start = Offset(0f, y),
-                        end = Offset(size.width, y),
-                        strokeWidth = 6.dp.toPx()
-                    )
-
-                    // Efecto glow/resplandor
-                    drawLine(
-                        color = Color(0xFF9D2449).copy(alpha = 0.3f),
-                        start = Offset(0f, y),
-                        end = Offset(size.width, y),
-                        strokeWidth = 12.dp.toPx()
-                    )
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .size(frameSize)
-                    .align(Alignment.Center)
-            ) {
-                val cornerSize = 40.dp
-                val cornerThickness = 6.dp
-                val cornerColor = if (isScanning) Color(0xFF00E5FF) else Color(0xFF9D2449)
-
-                Canvas(modifier = Modifier.size(cornerSize).align(Alignment.TopStart)) {
-                    drawLine(
-                        color = cornerColor,
-                        start = Offset(0f, 0f),
-                        end = Offset(size.width, 0f),
-                        strokeWidth = cornerThickness.toPx()
-                    )
-                    drawLine(
-                        color = cornerColor,
-                        start = Offset(0f, 0f),
-                        end = Offset(0f, size.height),
-                        strokeWidth = cornerThickness.toPx()
-                    )
-                }
-                Canvas(modifier = Modifier.size(cornerSize).align(Alignment.TopEnd)) {
-                    drawLine(
-                        color = cornerColor,
-                        start = Offset(0f, 0f),
-                        end = Offset(size.width, 0f),
-                        strokeWidth = cornerThickness.toPx()
-                    )
-                    drawLine(
-                        color = cornerColor,
-                        start = Offset(size.width, 0f),
-                        end = Offset(size.width, size.height),
-                        strokeWidth = cornerThickness.toPx()
-                    )
-                }
-
-                // Esquina inferior izquierda
-                Canvas(modifier = Modifier.size(cornerSize).align(Alignment.BottomStart)) {
-                    drawLine(
-                        color = cornerColor,
-                        start = Offset(0f, 0f),
-                        end = Offset(0f, size.height),
-                        strokeWidth = cornerThickness.toPx()
-                    )
-                    drawLine(
-                        color = cornerColor,
-                        start = Offset(0f, size.height),
-                        end = Offset(size.width, size.height),
-                        strokeWidth = cornerThickness.toPx()
-                    )
-                }
-
-                Canvas(modifier = Modifier.size(cornerSize).align(Alignment.BottomEnd)) {
-                    drawLine(
-                        color = cornerColor,
-                        start = Offset(size.width, 0f),
-                        end = Offset(size.width, size.height),
-                        strokeWidth = cornerThickness.toPx()
-                    )
-                    drawLine(
-                        color = cornerColor,
-                        start = Offset(0f, size.height),
-                        end = Offset(size.width, size.height),
-                        strokeWidth = cornerThickness.toPx()
-                    )
-                }
-            }
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 50.dp, start = 32.dp, end = 32.dp)
-                    .fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                if (isScanning) {
-                    if (scanAttempts > 0) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(bottom = 8.dp)
-                        ) {
-                            repeat(3) { index ->
-                                Box(
-                                    modifier = Modifier
-                                        .size(10.dp)
-                                        .background(
-                                            color = if (scanAttempts > index * 10)
-                                                Color(0xFF9D2449)
-                                            else
-                                                Color.White.copy(alpha = 0.3f),
-                                            shape = RoundedCornerShape(50)
-                                        )
-                                )
-                            }
-                        }
-                    }
-
-
-                    Text(
-                        text = "ACÉRCATE 8-15cm AL QR",
-                        color = Color(0xFF9D2449),
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
-                        )
-                    )
-
-                    Text(
-                        text = "• Mantén el teléfono FIRME\n• Asegura BUENA ILUMINACIÓN\n• Centra el QR completamente en el marco",
-                        color = Color.White,
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.bodyMedium,
-                        lineHeight = 20.sp
-                    )
-
-                    if (scanAttempts > 50) {
-                        Text(
-                            text = "Intenta limpiar la cámara o el código QR",
-                            color = Color.Yellow,
-                            textAlign = TextAlign.Center,
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier
-                                .padding(top = 8.dp)
-                                .background(
-                                    Color.Black.copy(alpha = 0.5f),
-                                    RoundedCornerShape(8.dp)
-                                )
-                                .padding(horizontal = 16.dp, vertical = 8.dp)
-                        )
-                    }
-
-                    if (scanAttempts > 100) {
-                        Text(
-                            text = "Prueba con más luz o desde otro ángulo",
-                            color = Color(0xFFFFAA00),
-                            textAlign = TextAlign.Center,
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier
-                                .padding(top = 4.dp)
-                                .background(
-                                    Color.Black.copy(alpha = 0.5f),
-                                    RoundedCornerShape(8.dp)
-                                )
-                                .padding(horizontal = 16.dp, vertical = 8.dp)
-                        )
-                    }
-                } else {
-                    // Mensaje de éxito
-                    Text(
-                        text = "Código detectado",
-                        color = Color(0xFF00FF00),
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
-                        )
-                    )
-                }
-            }
-        }
-    }
-}
-
-/*
-@Composable
-fun ScanQR(navController: NavController) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val lifecycleOwner = LocalLifecycleOwner.current
-    var isProcessing by remember { mutableStateOf(false) }
-
-    val scanner = remember {
-        BarcodeScanning.getClient(
-            BarcodeScannerOptions.Builder()
-                .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
-                .build()
-        )
-    }
-
-    Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
-        AndroidView(
-            factory = { ctx ->
-                PreviewView(ctx).apply {
-                    val cameraProviderFuture = ProcessCameraProvider.getInstance(ctx)
-
-                    cameraProviderFuture.addListener({
-                        val cameraProvider = cameraProviderFuture.get()
-
-                        val preview = Preview.Builder().build().also {
-                            it.setSurfaceProvider(surfaceProvider)
-                        }
-
-                        val imageAnalyzer = ImageAnalysis.Builder()
-                            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                            .build()
-                            .also {
-                                it.setAnalyzer(Executors.newSingleThreadExecutor()) { imageProxy ->
-                                    if (!isProcessing) {
-                                        @OptIn(ExperimentalGetImage::class)
-                                        val mediaImage = imageProxy.image
-                                        if (mediaImage != null) {
-                                            val image = InputImage.fromMediaImage(
-                                                mediaImage,
-                                                imageProxy.imageInfo.rotationDegrees
-                                            )
-
-                                            scanner.process(image)
-                                                .addOnSuccessListener { barcodes ->
-                                                    for (barcode in barcodes) {
-                                                        barcode.rawValue?.let { qrText ->
-                                                            if (!isProcessing) {
-                                                                isProcessing = true
-                                                                scope.launch {
-                                                                    try {
-                                                                        val decompressed = LZString.decompressFromUTF16(qrText)
-                                                                        val protocol = String(
-                                                                            Base64.decode(decompressed, Base64.DEFAULT),
-                                                                            Charsets.UTF_8
-                                                                        )
-                                                                        context.saveProtocol(protocol)
-                                                                        navController.navigate("license_preview/-1") {
-                                                                            popUpTo("scan_qr") { inclusive = true }
-                                                                        }
-                                                                    } catch (e: Exception) {
-                                                                        isProcessing = false
-                                                                        Toast.makeText(ctx, "Error: ${e.message}", Toast.LENGTH_SHORT).show()
-                                                                    }
-                                                                }
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                                .addOnCompleteListener {
-                                                    imageProxy.close()
-                                                }
-                                        } else {
-                                            imageProxy.close()
-                                        }
-                                    } else {
-                                        imageProxy.close()
-                                    }
-                                }
-                            }
-
-                        val cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
-
-                        try {
-                            cameraProvider.unbindAll()
-                            cameraProvider.bindToLifecycle(
-                                lifecycleOwner,
-                                cameraSelector,
-                                preview,
-                                imageAnalyzer
-                            )
-                        } catch (e: Exception) {
-                            Log.e("MLKit", "Error: ${e.message}", e)
-                        }
-                    }, ContextCompat.getMainExecutor(ctx))
-                }
-            },
-            modifier = Modifier.fillMaxSize()
-        )
-
-        ScannerOverlayDense(isScanning = !isProcessing)
-    }
-}
-
-
-*/
-/*
-@Composable
-fun ScannerOverlayDense(isScanning: Boolean = true) {
-    val infiniteTransition = rememberInfiniteTransition(label = "scanner")
-    val yOffset by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1400, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "scanLine"
-    )
-
-    val borderColor by animateColorAsState(
-        targetValue = if (isScanning) Color.White.copy(alpha = 0.7f)
-        else Color.Green.copy(alpha = 0.8f),
-        animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing),
-        label = "borderColor"
-    )
-
-    Box(modifier = Modifier.fillMaxSize()) {
-        Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f)))
-
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val screenWidth = maxWidth
-            val frameSize = (screenWidth * 0.75f).coerceAtMost(350.dp)
-
-            Box(
-                modifier = Modifier
-                    .size(frameSize)
-                    .align(Alignment.Center)
-                    .border(3.dp, borderColor, RoundedCornerShape(12.dp))
-            )
-
-            if (isScanning) {
-                Canvas(
-                    modifier = Modifier
-                        .size(frameSize)
-                        .align(Alignment.Center)
-                ) {
-                    val y = size.height * yOffset
-                    drawLine(
-                        color = Color.Red,
-                        start = Offset(0f, y),
-                        end = Offset(size.width, y),
-                        strokeWidth = 4.dp.toPx()
-                    )
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .size(frameSize)
-                    .align(Alignment.Center)
-            ) {
-                val cornerSize = 30.dp
-                val cornerThickness = 4.dp
-
-                Canvas(modifier = Modifier.size(cornerSize).align(Alignment.TopStart)) {
-                    drawLine(color = Color.White, start = Offset(0f, 0f), end = Offset(size.width, 0f), strokeWidth = cornerThickness.toPx())
-                    drawLine(color = Color.White, start = Offset(0f, 0f), end = Offset(0f, size.height), strokeWidth = cornerThickness.toPx())
-                }
-                Canvas(modifier = Modifier.size(cornerSize).align(Alignment.TopEnd)) {
-                    drawLine(color = Color.White, start = Offset(0f, 0f), end = Offset(size.width, 0f), strokeWidth = cornerThickness.toPx())
-                    drawLine(color = Color.White, start = Offset(size.width, 0f), end = Offset(size.width, size.height), strokeWidth = cornerThickness.toPx())
-                }
-                Canvas(modifier = Modifier.size(cornerSize).align(Alignment.BottomStart)) {
-                    drawLine(color = Color.White, start = Offset(0f, 0f), end = Offset(0f, size.height), strokeWidth = cornerThickness.toPx())
-                    drawLine(color = Color.White, start = Offset(0f, size.height), end = Offset(size.width, size.height), strokeWidth = cornerThickness.toPx())
-                }
-                Canvas(modifier = Modifier.size(cornerSize).align(Alignment.BottomEnd)) {
-                    drawLine(color = Color.White, start = Offset(size.width, 0f), end = Offset(size.width, size.height), strokeWidth = cornerThickness.toPx())
-                    drawLine(color = Color.White, start = Offset(0f, size.height), end = Offset(size.width, size.height), strokeWidth = cornerThickness.toPx())
-                }
-            }
-
-            // ⚡ Instrucciones específicas para QR denso
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 40.dp)
-                    .fillMaxWidth(0.85f),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = if (isScanning) "⚠️ QR de alta densidad - Acércate MÁS"
-                    else "✓ Código detectado",
-                    color = Color.White,
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.bodyLarge
-                )
-
-                Text(
-                    text = "• Mantén el teléfono a 8-12cm del QR\n• Asegura buena iluminación\n• Mantén el teléfono firme",
-                    color = Color.White.copy(alpha = 0.9f),
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-        }
-    }
-}
-*/
-
-
-
-
-/*
-@Composable
-fun ScanQR(navController: NavController) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var isProcessing by remember { mutableStateOf(false) }
-
-    var hasCameraPermission by remember {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.CAMERA
-            ) == PackageManager.PERMISSION_GRANTED
-        )
-    }
-
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        hasCameraPermission = granted
-        if (!granted) {
-            Toast.makeText(context, "Permiso de cámara denegado", Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    LaunchedEffect(Unit) {
-        if (!hasCameraPermission) {
-            permissionLauncher.launch(Manifest.permission.CAMERA)
-        }
-    }
-
-
-    if (hasCameraPermission) {
-        Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
-            AndroidView(
-                factory = { ctx ->
-                    com.journeyapps.barcodescanner.CompoundBarcodeView(ctx).apply {
-                        val formats = listOf(com.google.zxing.BarcodeFormat.QR_CODE)
-
-                        // ✅ Configuración correcta con hints
-                        val hints = mutableMapOf<com.google.zxing.DecodeHintType, Any>(
-                            com.google.zxing.DecodeHintType.TRY_HARDER to true,
-                            com.google.zxing.DecodeHintType.POSSIBLE_FORMATS to formats
-                        )
-
-                        // Constructor correcto: (formats, hints, charset, scanType)
-                        // scanType: 0 = normal, 1 = inverted, 2 = mixed
-                        barcodeView.decoderFactory = com.journeyapps.barcodescanner.DefaultDecoderFactory(
-                            formats,
-                            hints,
-                            "UTF-8",
-                            0  // 0 = scan normal, 1 = invertido, 2 = ambos
-                        )
-
-                        // ✅ Configuración de cámara (solo propiedades públicas)
-                        val settings = com.journeyapps.barcodescanner.camera.CameraSettings().apply {
-                            requestedCameraId = -1  // Auto-selecciona la mejor cámara
-                            isAutoFocusEnabled = true
-                            isContinuousFocusEnabled = true
-                            isExposureEnabled = true
-                            isMeteringEnabled = true
-                            focusMode = com.journeyapps.barcodescanner.camera.CameraSettings.FocusMode.CONTINUOUS
-                        }
-                        barcodeView.cameraSettings = settings
-
-                        // ✅ Callback optimizado
-                        decodeContinuous { result ->
-                            if (!isProcessing && result?.text != null) {
-                                isProcessing = true
-                                barcodeView.pause()
-
-                                scope.launch {
-                                    try {
-                                        val decompressed = LZString.decompressFromUTF16(result.text)
-                                        val protocol = String(
-                                            Base64.decode(decompressed, Base64.DEFAULT),
-                                            Charsets.UTF_8
-                                        )
-                                        context.saveProtocol(protocol)
-
-                                        navController.navigate("license_preview/-1") {
-                                            popUpTo("scan_qr") { inclusive = true }
-                                        }
-                                    } catch (e: Exception) {
-                                        Log.e("QR_SCAN", "Error procesando QR", e)
-                                        Toast.makeText(
-                                            context,
-                                            "QR inválido: ${e.message}",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                        isProcessing = false
-                                        barcodeView.resume()
-                                    }
-                                }
-                            }
-                        }
-                        barcodeView.resume()
-                    }
-                },
-                modifier = Modifier.fillMaxSize()
-            )
-
-            ScannerOverlay(isScanning = !isProcessing)
-
-            if (isProcessing) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.5f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        CircularProgressIndicator(color = Color.White)
-                        Text(
-                            text = "Procesando código QR...",
-                            color = Color.White,
-                            style = MaterialTheme.typography.bodyLarge
-                        )
-                    }
-                }
-            }
-        }
-    }
-
-
-}
-*/
-
-    /*if (hasCameraPermission) {
-        var scanned by remember { mutableStateOf(false) }
-
-        Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
-            AndroidView(
-                factory = { ctx ->
-                    com.journeyapps.barcodescanner.CompoundBarcodeView(ctx).apply {
-                        val formats = listOf(com.google.zxing.BarcodeFormat.QR_CODE)
-                        barcodeView.decoderFactory = com.journeyapps.barcodescanner.DefaultDecoderFactory(formats)
-
-                        // ✅ Configuración clave para orientación correcta
-                        val settings = com.journeyapps.barcodescanner.camera.CameraSettings().apply {
-                            requestedCameraId = -1 // Auto-selecciona mejor cámara
-                            isAutoFocusEnabled = true
-                            isContinuousFocusEnabled = true
-                            isAutoTorchEnabled = false
-                        }
-                        barcodeView.cameraSettings = settings
-
-                        decodeContinuous { result ->
-                            if (!scanned && result.text != null) {
-                                scanned = true
-                                pause()
-                                barcodeView.stopDecoding()
-
-                                scope.launch {
-                                    try {
-                                        val decompressed = LZString.decompressFromUTF16(result.text)
-                                        val protocol = String(
-                                            Base64.decode(decompressed, Base64.DEFAULT),
-                                            Charsets.UTF_8
-                                        )
-                                        context.saveProtocol(protocol)
-
-                                        navController.navigate("license_preview/-1") {
-                                            popUpTo("scan_qr") { inclusive = true }
-                                        }
-                                    } catch (e: Exception) {
-                                        Log.e("QR_SCAN", "Error procesando QR", e)
-                                        Toast.makeText(
-                                            context,
-                                            "QR inválido: ${e.message}",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                        scanned = false
-                                        resume()
-                                    }
-                                }
-                            }
-                        }
-                        resume()
-                    }
-                },
-                modifier = Modifier.fillMaxSize(),
-                update = { view ->
-                    if (!scanned) {
-                        view.resume()
-                    }
-                }
-            )
-
-            // Tu overlay personalizado
-            ScannerOverlay(isScanning = !scanned)
-
-            if (scanned) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.3f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(color = Color.White)
-                }
-            }
-        }
-
-        DisposableEffect(Unit) {
-            onDispose {
-                // Cleanup automático por ZXing
-            }
-        }
-    } else {
-        Box(
-            modifier = Modifier.fillMaxSize().background(Color.Black),
+            modifier = Modifier.fillMaxSize().background(NeutralBlackSC),
             contentAlignment = Alignment.Center
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                CircularProgressIndicator(color = Color.White)
+                CircularProgressIndicator(color = GoldSC, strokeWidth = 3.dp, modifier = Modifier.size(48.dp))
                 Text(
                     text = "Esperando permiso de cámara…",
-                    color = Color.White,
+                    color = GoldLightSC,
+                    fontFamily = patria,
+                    fontSize = 14.sp,
                     textAlign = TextAlign.Center
                 )
             }
         }
-    }*/
+    }
+}
 
-
+// ─── Overlay principal ────────────────────────────────────────────────────────
 @Composable
-fun ScannerOverlay(isScanning: Boolean = true) {
-    // Tu código existente del overlay
+fun ScannerOverlayDense(isScanning: Boolean = true, scanAttempts: Int = 0) {
     val infiniteTransition = rememberInfiniteTransition(label = "scanner")
     val yOffset by infiniteTransition.animateFloat(
         initialValue = 0f,
-        targetValue = 1f,
+        targetValue  = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(1400, easing = LinearEasing),
+            animation  = tween(1200, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "scanLine"
+    )
+
+    val cornerColor by animateColorAsState(
+        targetValue   = if (isScanning) GoldSC else GreenSuccessSC,
+        animationSpec = tween(durationMillis = 300),
+        label         = "cornerColor"
+    )
+
+    Box(modifier = Modifier.fillMaxSize()) {
+
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val screenWidth  = maxWidth
+            val screenHeight = maxHeight
+            val frameSize    = (screenWidth * 0.85f).coerceAtMost(400.dp)
+            val topPadding   = screenHeight * 0.20f
+            val density      = LocalDensity.current
+
+            // ── OVERLAY CON RECORTE ──────────────────────────────────────
+            // Oscurece toda la pantalla excepto el área de escaneo,
+            // permitiendo ver la cámara con total nitidez dentro del marco.
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val frameSizePx  = with(density) { frameSize.toPx() }
+                val topPaddingPx = with(density) { topPadding.toPx() }
+
+                val scanLeft   = (size.width - frameSizePx) / 2
+                val scanTop    = topPaddingPx
+                val scanRight  = scanLeft + frameSizePx
+                val scanBottom = scanTop + frameSizePx
+
+                val overlayPath = Path().apply {
+                    addRect(Rect(0f, 0f, size.width, size.height))
+                }
+                val cutoutPath = Path().apply {
+                    addRoundRect(
+                        RoundRect(
+                            scanLeft, scanTop, scanRight, scanBottom,
+                            12.dp.toPx(), 12.dp.toPx()
+                        )
+                    )
+                }
+                drawPath(
+                    path = Path().apply {
+                        op(overlayPath, cutoutPath, PathOperation.Difference)
+                    },
+                    color = NeutralBlackSC.copy(alpha = 0.55f)
+                )
+            }
+
+            // ── RECUADRO QR — desplazado hacia arriba ─────────────────────
+            //
+            // El frame se ubica en la parte superior de la pantalla para dejar
+            // espacio a las instrucciones sin que éstas tapen el recuadro.
+            //
+            // Solo las esquinas cuadradas dibujadas con Canvas forman el marco
+            // de lectura del QR.
+            //
+            // Para ajustar la posición vertical del recuadro modifica el topPadding:
+            // val topPadding = screenHeight * 0.20f  // definido arriba
+
+            // Línea de escaneo animada — dentro del frame
+            if (isScanning) {
+                Canvas(
+                    modifier = Modifier
+                        .size(frameSize)
+                        .align(Alignment.TopCenter)
+                        .offset(y = topPadding)
+                ) {
+                    val y = size.height * yOffset
+
+                    // Línea principal
+                    drawLine(
+                        color       = BurgundyLightSC,
+                        start       = Offset(0f, y),
+                        end         = Offset(size.width, y),
+                        strokeWidth = 5.dp.toPx()
+                    )
+                    // Resplandor suave
+                    drawLine(
+                        color       = BurgundyLightSC.copy(alpha = 0.30f),
+                        start       = Offset(0f, y),
+                        end         = Offset(size.width, y),
+                        strokeWidth = 14.dp.toPx()
+                    )
+                }
+            }
+
+            // Esquinas cuadradas — único marco visible del QR
+            // CAMBIO: Solo estas esquinas definen el recuadro; el borde redondeado fue eliminado
+            // Para ajustar el tamaño y grosor de las esquinas modifica cornerSize y cornerThickness:
+            Box(
+                modifier = Modifier
+                    .size(frameSize)
+                    .align(Alignment.TopCenter)
+                    .offset(y = topPadding)
+            ) {
+                val cornerSize      = 40.dp  // MODIFICA AQUÍ — largo de cada esquina
+                val cornerThickness = 5.dp   // MODIFICA AQUÍ — grosor de cada esquina
+
+                // Esquina superior izquierda
+                Canvas(modifier = Modifier.size(cornerSize).align(Alignment.TopStart)) {
+                    drawLine(color = cornerColor, start = Offset(0f, 0f), end = Offset(size.width, 0f), strokeWidth = cornerThickness.toPx())
+                    drawLine(color = cornerColor, start = Offset(0f, 0f), end = Offset(0f, size.height), strokeWidth = cornerThickness.toPx())
+                }
+                // Esquina superior derecha
+                Canvas(modifier = Modifier.size(cornerSize).align(Alignment.TopEnd)) {
+                    drawLine(color = cornerColor, start = Offset(0f, 0f), end = Offset(size.width, 0f), strokeWidth = cornerThickness.toPx())
+                    drawLine(color = cornerColor, start = Offset(size.width, 0f), end = Offset(size.width, size.height), strokeWidth = cornerThickness.toPx())
+                }
+                // Esquina inferior izquierda
+                Canvas(modifier = Modifier.size(cornerSize).align(Alignment.BottomStart)) {
+                    drawLine(color = cornerColor, start = Offset(0f, 0f), end = Offset(0f, size.height), strokeWidth = cornerThickness.toPx())
+                    drawLine(color = cornerColor, start = Offset(0f, size.height), end = Offset(size.width, size.height), strokeWidth = cornerThickness.toPx())
+                }
+                // Esquina inferior derecha
+                Canvas(modifier = Modifier.size(cornerSize).align(Alignment.BottomEnd)) {
+                    drawLine(color = cornerColor, start = Offset(size.width, 0f), end = Offset(size.width, size.height), strokeWidth = cornerThickness.toPx())
+                    drawLine(color = cornerColor, start = Offset(0f, size.height), end = Offset(size.width, size.height), strokeWidth = cornerThickness.toPx())
+                }
+            }
+
+            // ── INSTRUCCIONES — al fondo, con fondo propio para legibilidad ─
+            //
+            // CAMBIO: Las instrucciones se agrupan en una Card con fondo semi-oscuro
+            // propio para garantizar que las letras se lean bien sin depender del
+            // overlay global. Los colores se aclaran para contrastar mejor sobre la cámara.
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .background(
+                        // MODIFICA AQUÍ para ajustar la oscuridad del fondo de instrucciones:
+                        color = NeutralBlackSC.copy(alpha = 0.70f), // MODIFICA AQUÍ
+                        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+                    )
+                    .padding(horizontal = 28.dp, vertical = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                if (isScanning) {
+
+                    // Indicador de intentos
+                    if (scanAttempts > 0) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment      = Alignment.CenterVertically
+                        ) {
+                            repeat(3) { index ->
+                                Box(
+                                    modifier = Modifier
+                                        .size(10.dp)
+                                        .background(
+                                            color  = if (scanAttempts > index * 10) GoldSC else Color.White.copy(alpha = 0.3f),
+                                            shape  = RoundedCornerShape(50)
+                                        )
+                                )
+                            }
+                        }
+                    }
+
+                    // Separador dorado
+                    Box(
+                        modifier = Modifier
+                            .size(width = 36.dp, height = 2.dp)
+                            .background(GoldSC, RoundedCornerShape(1.dp))
+                    )
+
+                    // CAMBIO: Texto principal en GoldLightSC (más claro y legible sobre fondo oscuro)
+                    // MODIFICA AQUÍ para cambiar el color del texto de instrucción principal:
+                    Text(
+                        text = "ACÉRCATE 8-15 cm AL QR",
+                        color = GoldLightSC, // MODIFICA AQUÍ
+                        textAlign = TextAlign.Center,
+                        fontFamily = patria,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.5.sp
+                    )
+
+                    // CAMBIO: Texto secundario en blanco con alta opacidad para mejor lectura
+                    // MODIFICA AQUÍ para cambiar el color de las instrucciones secundarias:
+                    Text(
+                        text = "• Mantén el teléfono firme\n• Asegura buena iluminación\n• Centra el QR en el marco",
+                        color = Color.White.copy(alpha = 0.95f), // era 0.85f → MODIFICA AQUÍ
+                        textAlign = TextAlign.Center,
+                        fontSize = 13.sp,
+                        lineHeight = 20.sp
+                    )
+
+                    // CAMBIO: Tips adicionales con color claro en lugar de GoldLightSC
+                    // para distinguirlos del texto principal
+                    if (scanAttempts > 50) {
+                        Text(
+                            text = "Intenta limpiar la cámara o el código QR",
+                            // MODIFICA AQUÍ para cambiar el color del tip 1:
+                            color = Color.White.copy(alpha = 0.90f), // MODIFICA AQUÍ
+                            textAlign = TextAlign.Center,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier
+                                .background(BurgundySC.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
+                                .padding(horizontal = 16.dp, vertical = 6.dp)
+                        )
+                    }
+
+                    if (scanAttempts > 100) {
+                        Text(
+                            text = "Prueba con más luz o desde otro ángulo",
+                            // MODIFICA AQUÍ para cambiar el color del tip 2:
+                            color = GoldLightSC, // MODIFICA AQUÍ
+                            textAlign = TextAlign.Center,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier
+                                .background(BurgundySC.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
+                                .padding(horizontal = 16.dp, vertical = 6.dp)
+                        )
+                    }
+
+                } else {
+                    // ── ÉXITO ─────────────────────────────────────────────
+                    Text(
+                        text = "✓ CÓDIGO DETECTADO",
+                        color = GreenSuccessSC,
+                        textAlign = TextAlign.Center,
+                        fontFamily = patria,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.5.sp
+                    )
+                }
+            }
+        }
+    }
+}
+
+// ─── ScannerOverlay simple — sin cambios funcionales ─────────────────────────
+@Composable
+fun ScannerOverlay(isScanning: Boolean = true) {
+    val infiniteTransition = rememberInfiniteTransition(label = "scanner")
+    val yOffset by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue  = 1f,
+        animationSpec = infiniteRepeatable(
+            animation  = tween(1400, easing = LinearEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "scanLine"
     )
 
     val borderColor by animateColorAsState(
-        targetValue = if (isScanning) Color.White.copy(alpha = 0.7f)
-        else Color.Green.copy(alpha = 0.8f),
+        targetValue   = if (isScanning) GoldSC else GreenSuccessSC,
         animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing),
-        label = "borderColor"
+        label         = "borderColor"
     )
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // Fondo semi-transparente
-        Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f)))
+        Box(modifier = Modifier.fillMaxSize().background(NeutralBlackSC.copy(alpha = 0.38f)))
 
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val screenWidth = maxWidth
-            val frameSize = (screenWidth * 0.75f).coerceAtMost(350.dp)
+            val frameSize   = (screenWidth * 0.75f).coerceAtMost(350.dp)
 
-            // Marco de escaneo
             Box(
                 modifier = Modifier
                     .size(frameSize)
                     .align(Alignment.Center)
-                    .border(3.dp, borderColor, RoundedCornerShape(12.dp))
+                    .border(3.dp, borderColor, RoundedCornerShape(16.dp))
             )
 
-            // Línea de escaneo animada
             if (isScanning) {
-                Canvas(
-                    modifier = Modifier
-                        .size(frameSize)
-                        .align(Alignment.Center)
-                ) {
+                Canvas(modifier = Modifier.size(frameSize).align(Alignment.Center)) {
                     val y = size.height * yOffset
-                    drawLine(
-                        color = Color.Red,
-                        start = Offset(0f, y),
-                        end = Offset(size.width, y),
-                        strokeWidth = 4.dp.toPx()
-                    )
+                    drawLine(color = BurgundyLightSC, start = Offset(0f, y), end = Offset(size.width, y), strokeWidth = 4.dp.toPx())
                 }
             }
 
-            // Esquinas del marco
-            Box(
-                modifier = Modifier
-                    .size(frameSize)
-                    .align(Alignment.Center)
-            ) {
-                val cornerSize = 30.dp
+            Box(modifier = Modifier.size(frameSize).align(Alignment.Center)) {
+                val cornerSize      = 30.dp
                 val cornerThickness = 4.dp
+                val cornerColor     = if (isScanning) GoldSC else GreenSuccessSC
 
-                // Esquina superior izquierda
                 Canvas(modifier = Modifier.size(cornerSize).align(Alignment.TopStart)) {
-                    drawLine(
-                        color = Color.White,
-                        start = Offset(0f, 0f),
-                        end = Offset(size.width, 0f),
-                        strokeWidth = cornerThickness.toPx()
-                    )
-                    drawLine(
-                        color = Color.White,
-                        start = Offset(0f, 0f),
-                        end = Offset(0f, size.height),
-                        strokeWidth = cornerThickness.toPx()
-                    )
+                    drawLine(color = cornerColor, start = Offset(0f, 0f), end = Offset(size.width, 0f), strokeWidth = cornerThickness.toPx())
+                    drawLine(color = cornerColor, start = Offset(0f, 0f), end = Offset(0f, size.height), strokeWidth = cornerThickness.toPx())
                 }
-
-                // Esquina superior derecha
                 Canvas(modifier = Modifier.size(cornerSize).align(Alignment.TopEnd)) {
-                    drawLine(
-                        color = Color.White,
-                        start = Offset(0f, 0f),
-                        end = Offset(size.width, 0f),
-                        strokeWidth = cornerThickness.toPx()
-                    )
-                    drawLine(
-                        color = Color.White,
-                        start = Offset(size.width, 0f),
-                        end = Offset(size.width, size.height),
-                        strokeWidth = cornerThickness.toPx()
-                    )
+                    drawLine(color = cornerColor, start = Offset(0f, 0f), end = Offset(size.width, 0f), strokeWidth = cornerThickness.toPx())
+                    drawLine(color = cornerColor, start = Offset(size.width, 0f), end = Offset(size.width, size.height), strokeWidth = cornerThickness.toPx())
                 }
-
-                // Esquina inferior izquierda
                 Canvas(modifier = Modifier.size(cornerSize).align(Alignment.BottomStart)) {
-                    drawLine(
-                        color = Color.White,
-                        start = Offset(0f, 0f),
-                        end = Offset(0f, size.height),
-                        strokeWidth = cornerThickness.toPx()
-                    )
-                    drawLine(
-                        color = Color.White,
-                        start = Offset(0f, size.height),
-                        end = Offset(size.width, size.height),
-                        strokeWidth = cornerThickness.toPx()
-                    )
+                    drawLine(color = cornerColor, start = Offset(0f, 0f), end = Offset(0f, size.height), strokeWidth = cornerThickness.toPx())
+                    drawLine(color = cornerColor, start = Offset(0f, size.height), end = Offset(size.width, size.height), strokeWidth = cornerThickness.toPx())
                 }
-
-                // Esquina inferior derecha
                 Canvas(modifier = Modifier.size(cornerSize).align(Alignment.BottomEnd)) {
-                    drawLine(
-                        color = Color.White,
-                        start = Offset(size.width, 0f),
-                        end = Offset(size.width, size.height),
-                        strokeWidth = cornerThickness.toPx()
-                    )
-                    drawLine(
-                        color = Color.White,
-                        start = Offset(0f, size.height),
-                        end = Offset(size.width, size.height),
-                        strokeWidth = cornerThickness.toPx()
-                    )
+                    drawLine(color = cornerColor, start = Offset(size.width, 0f), end = Offset(size.width, size.height), strokeWidth = cornerThickness.toPx())
+                    drawLine(color = cornerColor, start = Offset(0f, size.height), end = Offset(size.width, size.height), strokeWidth = cornerThickness.toPx())
                 }
             }
 
-            // Instrucciones
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 40.dp)
-                    .fillMaxWidth(0.85f),
+                    .fillMaxWidth()
+                    .background(NeutralBlackSC.copy(alpha = 0.70f), RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+                    .padding(horizontal = 24.dp, vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                    text = if (isScanning) "Centra el código QR en el marco"
-                    else "✓ Código detectado",
-                    color = Color.White,
+                    text = if (isScanning) "Centra el código QR en el marco" else "✓ Código detectado",
+                    color = if (isScanning) GoldLightSC else GreenSuccessSC,
                     textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.bodyLarge
+                    fontFamily = patria,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp
                 )
-
                 Text(
                     text = "Asegúrate de tener buena iluminación",
-                    color = Color.White.copy(alpha = 0.7f),
+                    color = Color.White.copy(alpha = 0.90f),
                     textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.bodySmall
+                    fontSize = 12.sp
                 )
             }
         }

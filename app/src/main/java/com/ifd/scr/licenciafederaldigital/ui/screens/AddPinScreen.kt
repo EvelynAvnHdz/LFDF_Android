@@ -7,272 +7,315 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material3.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import androidx.navigation.compose.rememberNavController
+import com.ifd.scr.licenciafederaldigital.data.database.AppDatabase
+import com.ifd.scr.licenciafederaldigital.ui.theme.patria
+import mx.sct.licencia.ferroviaria.R
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.unit.TextUnit
-import androidx.navigation.compose.rememberNavController
-import mx.sct.licencia.R
-import com.ifd.scr.licenciafederaldigital.data.database.AppDatabase
-import kotlin.String
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AddPin(navController: NavController, database: AppDatabase) {
+fun AddPin(
+    navController: NavController,
+    database: AppDatabase? = null
+) {
+
+    // 🎨 PALETA GOB.MX
+    val burgundy = colorResource(id = R.color.gobmx_burgundy)
+    val gold     = colorResource(id = R.color.gobmx_gold)
+    val black    = colorResource(id = R.color.gobmx_black)
+    val green    = colorResource(id = R.color.gobmx_green)
+
     var pin by remember { mutableStateOf("") }
-    val focusRequester = remember { FocusRequester() }
-    val configuration = LocalConfiguration.current
-    val screenWidth = configuration.screenWidthDp.dp
 
-    // Configuración responsive
-    val isSmallScreen = screenWidth < 360.dp
-    val isMediumScreen = screenWidth in 360.dp..600.dp
+    BackHandler(enabled = true) {}
 
-    val titleFontSize = when {
-        isSmallScreen -> 24.sp
-        isMediumScreen -> 28.sp
-        else -> 32.sp
-    }
+    Scaffold(
 
-    val horizontalPadding = when {
-        isSmallScreen -> 16.dp
-        isMediumScreen -> 24.dp
-        else -> 32.dp
-    }
+        bottomBar = {
 
-    Scaffold { paddingValues ->
-        BackHandler(enabled = true) {
+            Column {
 
+                // Línea dorada institucional
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(2.dp)
+                        .background(gold)
+                )
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .background(black)
+                        .padding(vertical = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+
+                    Image(
+                        painter = painterResource(id = R.drawable.footer),
+                        contentDescription = "Footer",
+                        modifier = Modifier.fillMaxWidth(0.55f)
+                    )
+                }
+            }
         }
-        Box(modifier = Modifier.fillMaxSize().navigationBarsPadding()) {
+
+    ) { paddingValues ->
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
+
+            // 🔹 Fondo institucional
             Image(
                 painter = painterResource(id = R.drawable.bg_app),
-                contentDescription = "Background",
+                contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop,
-                alpha = 0.7F
+                contentScale = ContentScale.Crop
             )
-            Image(
-                painter = painterResource(id = R.drawable.bg_forms),
-                contentDescription = "Logo",
+
+            // 🔹 Overlay suave
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(paddingValues.calculateTopPadding()+8.dp)
+                    .fillMaxSize()
+                    .background(Color.White.copy(alpha = 0.45f))
             )
 
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(top = paddingValues.calculateTopPadding() + 80.dp)
-                    .padding(horizontal = horizontalPadding),
+                    .padding(horizontal = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
 
-                Spacer(modifier = Modifier.height(40.dp))
+                Spacer(modifier = Modifier.height(36.dp))
 
-                Icon(
-                    Icons.Default.Lock,
+                // 🔹 Header
+                Image(
+                    painter = painterResource(id = R.drawable.headerimage),
                     contentDescription = null,
-                    modifier = Modifier.size(if (isSmallScreen) 56.dp else 64.dp)
+                    modifier = Modifier.fillMaxWidth(0.78f)
                 )
 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(30.dp))
 
-                Text(
-                    "Asignar PIN",
-                    fontSize = titleFontSize,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF9D2449)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+
+                    Icon(
+                        Icons.Default.Lock,
+                        contentDescription = null,
+                        tint = burgundy,
+                        modifier = Modifier.size(42.dp)
+                    )
+
+                    Spacer(modifier = Modifier.width(15.dp))
+
+                    Text(
+                        text = "Asignar PIN",
+                        textAlign = TextAlign.Center,
+                        fontFamily = patria,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 30.sp,
+                        color = burgundy,
+                        lineHeight = 36.sp
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Línea dorada decorativa
+                Box(
+                    modifier = Modifier
+                        .width(56.dp)
+                        .height(4.dp)
+                        .background(gold)
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
                 Text(
                     text = "Crea un PIN de 4 dígitos para proteger tu licencia digital.",
                     textAlign = TextAlign.Center,
-                    color = Color.Gray,
-                    fontSize = if (isSmallScreen) 14.sp else 16.sp
+                    color = black.copy(alpha = 0.75f),
+                    fontSize = 16.sp,
+                    lineHeight = 22.sp
                 )
 
-                Spacer(modifier = Modifier.height(48.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
-                OtpInputField(
+                Text(
+                    text = "Este PIN será solicitado para acceder a tu licencia.",
+                    textAlign = TextAlign.Center,
+                    color = black.copy(alpha = 0.65f),
+                    fontSize = 13.sp
+                )
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                // 🔹 OTP / PIN
+                PinInputField(
                     otpValue = pin,
+                    burgundy = burgundy,
                     onOtpChange = {
                         if (it.length <= 4 && it.all(Char::isDigit)) {
                             pin = it
                         }
-                    },
-                    focusRequester = focusRequester
+                    }
                 )
 
-                Spacer(modifier = Modifier.weight(1f))
+                Spacer(modifier = Modifier.height(28.dp))
 
+                // 🔹 Botón principal
                 Button(
                     onClick = {
                         navController.navigate("confirm_pin/$pin")
                     },
                     enabled = pin.length == 4,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF9D2449),
-                        contentColor = Color.White
+                        containerColor = green,
+                        contentColor = Color.White,
+                        disabledContainerColor = green.copy(alpha = 0.5f),
+                        disabledContentColor = Color.White.copy(alpha = 0.6f)
                     )
                 ) {
-                    Text("Verificar",fontSize = 24.sp)
+
+                    Text(
+                        text = "Continuar",
+                        fontFamily = patria,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.weight(0.5f))
             }
         }
     }
+}
+
+@Composable
+fun PinInputField(
+    otpValue: String,
+    burgundy: Color,
+    onOtpChange: (String) -> Unit
+) {
+
+    val focusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(
+            14.dp,
+            Alignment.CenterHorizontally
+        )
+    ) {
+
+        repeat(4) { index ->
+
+            PinDigitBox(
+                digit = otpValue.getOrNull(index)?.toString() ?: "",
+                isFocused = index == otpValue.length,
+                onClick = {
+                    focusRequester.requestFocus()
+                    keyboardController?.show()
+                },
+                burgundy = burgundy
+            )
+        }
+    }
+
+    BasicTextField(
+        value = otpValue,
+        onValueChange = onOtpChange,
+        modifier = Modifier
+            .size(1.dp)
+            .alpha(0f)
+            .focusRequester(focusRequester),
+        keyboardOptions = KeyboardOptions(
+            keyboardType = KeyboardType.NumberPassword,
+            imeAction = ImeAction.Done
+        ),
+        keyboardActions = KeyboardActions(
+            onDone = {
+                keyboardController?.hide()
+            }
+        )
+    )
 
     LaunchedEffect(Unit) {
         focusRequester.requestFocus()
+        keyboardController?.show()
     }
 }
 
 @Composable
-fun OtpInputField(
-    otpValue: String,
-    onOtpChange: (String) -> Unit,
-    focusRequester: FocusRequester
-) {
-    val keyboardController = LocalSoftwareKeyboardController.current
-
-    // 🎯 Usando BoxWithConstraints para obtener el ancho real disponible
-    BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable {
-                focusRequester.requestFocus()
-                keyboardController?.show()
-            }
-    ) {
-        val availableWidth = maxWidth
-
-        // 📐 Cálculo inteligente basado en el ancho disponible
-        // Restar padding horizontal (32dp total: 16dp cada lado)
-        val effectiveWidth = availableWidth - 32.dp
-
-        val totalSpacing = 3
-        val spacingRatio = 0.03f // 3% del ancho para cada espacio
-        val spacingValue = (effectiveWidth.value * spacingRatio).coerceIn(6f, 16f)
-        val spacing = spacingValue.dp
-
-        // Calcular el tamaño de caja óptimo
-        val totalSpacingWidth = spacing.value * totalSpacing
-        val boxSizeValue = ((effectiveWidth.value - totalSpacingWidth) / 4).coerceIn(50f, 95f)
-        val boxSize = boxSizeValue.dp
-
-        // 🔤 Ajustar fontSize proporcionalmente al tamaño de la caja
-        val fontSizeValue = (boxSizeValue * 0.42f).coerceIn(22f, 38f)
-        val fontSize = fontSizeValue.sp
-
-        // 🎨 Radio de esquinas proporcional
-        val cornerRadiusValue = (boxSizeValue * 0.2f).coerceIn(8f, 18f)
-        val cornerRadius = cornerRadiusValue.dp
-
-        Box(
-            contentAlignment = Alignment.Center
-        ) {
-            // TextField invisible para capturar el input
-            TextField(
-                value = otpValue,
-                onValueChange = onOtpChange,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(focusRequester)
-                    .alpha(0f),
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Number,
-                    imeAction = ImeAction.Done
-                ),
-                keyboardActions = KeyboardActions(
-                    onDone = {
-                        keyboardController?.hide()
-                    }
-                ),
-                singleLine = true,
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent,
-                    disabledContainerColor = Color.Transparent,
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent
-                )
-            )
-
-            // Cajas OTP visibles
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(spacing, Alignment.CenterHorizontally)
-            ) {
-                repeat(4) { index ->
-                    OtpDigitBox(
-                        digit = otpValue.getOrNull(index)?.toString() ?: "",
-                        isFocused = index == otpValue.length,
-                        boxSize = boxSize,
-                        fontSize = fontSize,
-                        cornerRadius = cornerRadius
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun OtpDigitBox(
+fun PinDigitBox(
     digit: String,
     isFocused: Boolean,
-    boxSize: androidx.compose.ui.unit.Dp = 72.dp,
-    fontSize: TextUnit = 32.sp,
-    cornerRadius: androidx.compose.ui.unit.Dp = 16.dp
+    onClick: () -> Unit,
+    burgundy: Color,
+    boxSize: Dp = 72.dp,
+    fontSize: TextUnit = 32.sp
 ) {
-    // 🎯 Calcular grosor del borde proporcionalmente
-    val borderWidthValue = if (isFocused) {
-        (boxSize.value * 0.04f).coerceIn(2f, 4f)
-    } else {
-        (boxSize.value * 0.015f).coerceIn(1f, 2f)
-    }
-    val borderWidth = borderWidthValue.dp
 
     Box(
         modifier = Modifier
             .size(boxSize)
-            .clip(RoundedCornerShape(cornerRadius))
-            .background(Color.White)
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color.White.copy(alpha = 0.92f))
             .border(
-                width = borderWidth,
-                color = if (isFocused) Color(0xFF9D2449) else Color.LightGray,
-                shape = RoundedCornerShape(cornerRadius)
-            ),
+                width = if (isFocused) 3.dp else 1.dp,
+                color = if (isFocused) burgundy else Color(0xFFD6D6D6),
+                shape = RoundedCornerShape(16.dp)
+            )
+            .clickable { onClick() },
         contentAlignment = Alignment.Center
     ) {
+
         Text(
             text = digit,
             fontSize = fontSize,
@@ -285,5 +328,6 @@ fun OtpDigitBox(
 @Preview(showBackground = true)
 @Composable
 fun AddPinPreview() {
+    //AddPin( navController = rememberNavController(),database = null)
     AddPin(navController = rememberNavController(), database = AppDatabase.getDatabase(LocalContext.current))
 }

@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material3.*
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.*
@@ -31,166 +33,280 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import com.ifd.scr.licenciafederaldigital.ui.theme.patria
 import com.ifd.scr.licenciafederaldigital.util.UserPrefs
 import com.ifd.scr.licenciafederaldigital.viewmodel.DataViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import mx.sct.licencia.R
+import mx.sct.licencia.ferroviaria.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ExpedienteScreen(navController: NavHostController) {
+fun ExpedienteScreen(
+    navController: NavHostController
+) {
+
+    // 🎨 PALETA GOB.MX
+    val burgundy = colorResource(id = R.color.gobmx_burgundy)
+    val gold     = colorResource(id = R.color.gobmx_gold)
+    val black    = colorResource(id = R.color.gobmx_black)
+    val gray     = colorResource(id = R.color.gobmx_gray)
+    val green    = colorResource(id = R.color.gobmx_green)
+
     var expedienteNumber by remember { mutableStateOf("") }
-    var isLoading by remember { mutableStateOf(false) }
-    var showError by remember { mutableStateOf(false) }
-    var errorMessage by remember { mutableStateOf("") }
+    var isLoading        by remember { mutableStateOf(false) }
+    var showError        by remember { mutableStateOf(false) }
+    var errorMessage     by remember { mutableStateOf("") }
 
     val context = LocalContext.current
+
     val dataViewModel: DataViewModel = viewModel()
+
     val scope = rememberCoroutineScope()
+
     val keyboardController = LocalSoftwareKeyboardController.current
 
     val licenseData by dataViewModel.licenceResult.collectAsState()
     val error by dataViewModel.error.collectAsState()
 
-    val isButtonEnabled = expedienteNumber.isNotEmpty() && !isLoading
+    val isButtonEnabled =
+        expedienteNumber.isNotEmpty() && !isLoading
 
+    BackHandler(enabled = true) {}
 
-    BackHandler(enabled = true) {
-
-    }
-
-
-    // Observar el resultado de la licencia
+    // 🔹 RESULTADO
     LaunchedEffect(licenseData) {
+
         licenseData?.let { data ->
+
             delay(100)
+
             isLoading = false
 
             if (data.licencia != null) {
-                // La licencia existe, navegar a la siguiente pantalla
-                Log.e("ExpedienteScreen", "Licencia encontrada: ${data.licencia.nombre}")
-                //navController.navigate("license_preview/$expedienteNumber")
+
+                Log.e(
+                    "ExpedienteScreen",
+                    "Licencia encontrada: ${data.licencia.nombre}"
+                )
+
             } else {
-                // No se encontró la licencia
+
                 showError = true
-                errorMessage = "No se encontró ninguna licencia con este número de expediente"
-                Toast.makeText(context, errorMessage, Toast.LENGTH_LONG).show()
+
+                errorMessage =
+                    "No se encontró ninguna licencia con este número de expediente"
+
+                Toast.makeText(
+                    context,
+                    errorMessage,
+                    Toast.LENGTH_LONG
+                ).show()
             }
         }
     }
 
-    // Observar errores
+    // 🔹 ERROR
     LaunchedEffect(error) {
+
         if (error.isNotEmpty()) {
+
             delay(100)
+
             isLoading = false
+
             showError = true
 
             errorMessage = when {
-                error.contains("timed") -> "Tiempo de espera agotado. Verifica tu conexión."
-                error.contains("401") || error.contains("Credenciales") -> "Expediente médico no válido o no encontrado"
-                error.contains("404") -> "No se encontró el expediente médico"
-                error.contains("500") -> "Error del servidor. Intenta más tarde."
-                else -> "Error al validar el expediente. Intenta de nuevo."
+
+                error.contains("timed") ->
+                    "Tiempo de espera agotado. Verifica tu conexión."
+
+                error.contains("401") ||
+                        error.contains("Credenciales") ->
+                    "Expediente médico no válido o no encontrado"
+
+                error.contains("404") ->
+                    "No se encontró el expediente médico"
+
+                error.contains("500") ->
+                    "Error del servidor. Intenta más tarde."
+
+                else ->
+                    "Error al validar el expediente. Intenta nuevamente."
             }
 
-            Toast.makeText(context, errorMessage, Toast.LENGTH_LONG).show()
+            Toast.makeText(
+                context,
+                errorMessage,
+                Toast.LENGTH_LONG
+            ).show()
         }
     }
 
-    Scaffold { padding ->
-        Box(modifier = Modifier.fillMaxSize().navigationBarsPadding()) {
+    Scaffold(
+
+        bottomBar = {
+
+            Column {
+
+                // Línea dorada institucional
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(2.dp)
+                        .background(gold)
+                )
+
+                // Footer
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .background(black)
+                        .padding(vertical = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+
+                    Image(
+                        painter = painterResource(id = R.drawable.footer),
+                        contentDescription = "Footer",
+                        modifier = Modifier.fillMaxWidth(0.55f)
+                    )
+                }
+            }
+        }
+
+    ) { paddingValues ->
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
+
+            // 🔹 Fondo institucional
             Image(
                 painter = painterResource(id = R.drawable.bg_app),
-                contentDescription = "Background",
+                contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
-                alpha = 0.7F,
                 contentScale = ContentScale.Crop
             )
+
+            // 🔹 Overlay suave
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.White.copy(alpha = 0.45f))
+            )
+
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(top = padding.calculateTopPadding() + 80.dp)
                     .padding(horizontal = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+
+                Spacer(modifier = Modifier.height(36.dp))
+
+                // 🔹 Header
                 Image(
-                    painter = painterResource(id = R.drawable.bg_forms),
-                    contentDescription = ""
+                    painter = painterResource(id = R.drawable.headerimage),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxWidth(0.78f)
                 )
-                Spacer(modifier = Modifier.height(40.dp))
+
+                Spacer(modifier = Modifier.height(30.dp))
+                // 🔹 Título
                 Text(
-                    text = "Ingresa tu Número de",
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
+                    text = "Ingresar el Número de\nExpediente Médico",
                     textAlign = TextAlign.Center,
-                    color = Color(0xFF9D2449)
-                )
-                Text(
-                    text = "Expediente Médico",
-                    fontSize = 24.sp,
+                    fontFamily = patria,
                     fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    color = Color(0xFF9D2449)
+                    fontSize = 28.sp,
+                    color = burgundy,
+                    lineHeight = 32.sp
                 )
-                Spacer(modifier = Modifier.height(24.dp))
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Línea dorada decorativa
+                Box(
+                    modifier = Modifier
+                        .width(56.dp)
+                        .height(4.dp)
+                        .background(gold)
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
                 Text(
                     text = "Este número se encuentra en la parte superior derecha de tu constancia de aptitud psicofísica vigente.",
-                    fontSize = 15.sp,
-                    color = Color(0xFF6B7280),
                     textAlign = TextAlign.Center,
-                    lineHeight = 22.sp,
-                    modifier = Modifier.padding(horizontal = 8.dp)
+                    color = black.copy(alpha = 0.75f),
+                    fontSize = 13.sp,
+                    lineHeight = 22.sp
                 )
 
-                Spacer(modifier = Modifier.height(40.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-                Text(
-                    text = "Número de Expediente",
-                    fontSize = 15.sp,
-                    color = Color(0xFF1F2937),
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.align(Alignment.Start)
-                )
-                Spacer(modifier = Modifier.height(8.dp))
+                // 🔹 Campo expediente
                 OutlinedTextField(
                     value = expedienteNumber,
                     onValueChange = {
-                        // Solo permitir números
-                        if (it.all { char -> char.isDigit() }) {
+
+                        if (it.all(Char::isDigit)) {
+
                             expedienteNumber = it
-                            if (it.isNotEmpty()) showError = false
+
+                            if (it.isNotEmpty()) {
+                                showError = false
+                            }
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    placeholder = {
+                    label = {
+
                         Text(
-                            text = "000000",
-                            color = Color(0xFFD1D5DB)
+                            text = "Número de Expediente",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold
                         )
                     },
-                    textStyle = TextStyle(fontSize = 24.sp),
-                    isError = showError,
+                    placeholder = {
+
+                        Text(
+                            text = "000000",
+                            color = gray,
+                            fontSize = 14.sp
+                        )
+                    },
                     supportingText = {
+
                         if (showError) {
+
                             Text(
                                 text = errorMessage,
-                                color = Color.Red
+                                color = burgundy,
+                                fontSize = 11.sp
+                            )
+                        } else {
+
+                            Text(
+                                text = "Ingresa únicamente números",
+                                color = gray,
+                                fontSize = 11.sp
                             )
                         }
                     },
+                    singleLine = true,
                     enabled = !isLoading,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = Color.White,
-                        unfocusedContainerColor = Color.White,
-                        errorContainerColor = Color.White,
-                        disabledContainerColor = Color.White,
-                        focusedBorderColor = colorResource(id = R.color.main_color),
-                        unfocusedBorderColor = Color.LightGray,
-                        errorBorderColor = Color.Red,
-                        cursorColor = colorResource(id = R.color.main_color)
+                    isError = showError,
+                    textStyle = TextStyle(
+                        color = black,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Medium
                     ),
                     shape = RoundedCornerShape(12.dp),
                     keyboardOptions = KeyboardOptions(
@@ -202,95 +318,160 @@ fun ExpedienteScreen(navController: NavHostController) {
                             keyboardController?.hide()
                         }
                     ),
-                    singleLine = true
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = Color.White,
+                        unfocusedContainerColor = Color.White.copy(alpha = 0.85f),
+                        disabledContainerColor = Color.White.copy(alpha = 0.5f),
+
+                        focusedBorderColor = burgundy,
+                        unfocusedBorderColor = gray.copy(alpha = 0.6f),
+                        errorBorderColor = burgundy,
+
+                        focusedLabelColor = burgundy,
+                        unfocusedLabelColor = gray,
+
+                        cursorColor = burgundy
+                    )
                 )
 
-                Spacer(modifier = Modifier.weight(1f))
+                Spacer(modifier = Modifier.height(28.dp))
 
+                // 🔹 Botón principal
                 Button(
                     onClick = {
+
                         if (expedienteNumber.isEmpty()) {
+
                             showError = true
-                            errorMessage = "Por favor ingresa el número de expediente"
-                            Toast.makeText(context, errorMessage, Toast.LENGTH_SHORT).show()
+
+                            errorMessage =
+                                "Por favor ingresa el número de expediente"
+
+                            Toast.makeText(
+                                context,
+                                errorMessage,
+                                Toast.LENGTH_SHORT
+                            ).show()
+
                             return@Button
                         }
 
                         keyboardController?.hide()
-                        isLoading = false
+
+                        isLoading = true
 
                         showError = false
 
                         scope.launch {
+
                             try {
-                                // Obtener la contraseña del DataStore
-                                val password = UserPrefs.getPassword(context).first()
+
+                                val password =
+                                    UserPrefs.getPassword(context).first()
 
                                 if (password != null) {
-                                    Log.e("ExpedienteScreen", "Validando - Password: $password, Expediente: $expedienteNumber")
+
+                                    Log.e(
+                                        "ExpedienteScreen",
+                                        "Password: $password"
+                                    )
 
                                     UserPrefs.clearUpdate(context)
-                                    UserPrefs.setUpdate(context,"0")
-                                    navController.navigate("license_preview/$expedienteNumber")
-                                } else {
+
+                                    UserPrefs.setUpdate(
+                                        context,
+                                        "0"
+                                    )
+
+                                    delay(600)
+
                                     isLoading = false
+
+                                    navController.navigate(
+                                        "license_preview/$expedienteNumber"
+                                    )
+
+                                } else {
+
+                                    isLoading = false
+
                                     showError = true
-                                    errorMessage = "No se encontró la contraseña. Por favor inicia sesión nuevamente."
-                                    Toast.makeText(context, errorMessage, Toast.LENGTH_LONG).show()
+
+                                    errorMessage =
+                                        "No se encontró la sesión del usuario"
+
+                                    Toast.makeText(
+                                        context,
+                                        errorMessage,
+                                        Toast.LENGTH_LONG
+                                    ).show()
                                 }
+
                             } catch (e: Exception) {
-                                Log.e("ExpedienteScreen", "Error: ${e.message}")
+
+                                Log.e(
+                                    "ExpedienteScreen",
+                                    "Error: ${e.message}"
+                                )
+
                                 isLoading = false
+
                                 showError = true
-                                errorMessage = "Error inesperado: ${e.message}"
-                                Toast.makeText(context, errorMessage, Toast.LENGTH_SHORT).show()
+
+                                errorMessage =
+                                    "Error inesperado: ${e.message}"
+
+                                Toast.makeText(
+                                    context,
+                                    errorMessage,
+                                    Toast.LENGTH_SHORT
+                                ).show()
                             }
                         }
                     },
-                    modifier = Modifier.fillMaxWidth(),
+                    enabled = isButtonEnabled,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF9D2449),
-                        contentColor = Color.White
-                    ),
-                    enabled = isButtonEnabled
+                        containerColor = green,
+                        contentColor = Color.White,
+                        disabledContainerColor = green.copy(alpha = 0.5f),
+                        disabledContentColor = Color.White.copy(alpha = 0.6f)
+                    )
                 ) {
+
                     if (isLoading) {
+
                         CircularProgressIndicator(
                             modifier = Modifier.size(24.dp),
                             color = Color.White,
                             strokeWidth = 2.dp
                         )
+
                     } else {
+
                         Text(
-                            text = "Siguiente",
-                            fontSize = 24.sp
+                            text = "Continuar",
+                            fontFamily = patria,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(32.dp))
-            }
-        }
 
-        // Loading overlay
-        if (isLoading) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.3f)),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(64.dp),
-                    color = Color(0xFF9D2449),
-                    strokeWidth = 4.dp
-                )
+                Spacer(modifier = Modifier.weight(0.5f))
             }
         }
     }
 }
 
-@Composable
 @Preview(showBackground = true)
+@Composable
 fun ExpedienteScreenPreview() {
-    ExpedienteScreen(rememberNavController())
+
+    ExpedienteScreen(
+        rememberNavController()
+    )
 }

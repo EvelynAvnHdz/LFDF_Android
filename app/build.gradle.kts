@@ -1,7 +1,7 @@
 plugins {
 
-    id("com.google.gms.google-services")
-    id("com.google.firebase.crashlytics")
+    //id("com.google.gms.google-services")
+    //id("com.google.firebase.crashlytics")
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
@@ -11,15 +11,15 @@ plugins {
 }
 
 android {
-    namespace = "mx.sct.licencia"
+    namespace = "mx.sct.licencia.ferroviaria"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "mx.sct.licencia"
+        applicationId = "mx.sct.licencia.ferroviaria"
         minSdk = 23
         targetSdk = 36
         versionCode = 15
-        versionName = "1.51"
+        versionName = "1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -56,6 +56,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.tv.material)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
@@ -81,13 +82,13 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.6.1")
     // ZXing para generar códigos QR
     implementation("com.google.zxing:core:3.5.3")
-    implementation(platform("com.google.firebase:firebase-bom:34.9.0"))
-    implementation("com.google.firebase:firebase-analytics")
+    //implementation(platform("com.google.firebase:firebase-bom:34.9.0"))
+    //implementation("com.google.firebase:firebase-analytics")
 
-    implementation(platform("com.google.firebase:firebase-bom:34.9.0"))
+    //implementation(platform("com.google.firebase:firebase-bom:34.9.0"))
 
-    implementation("com.google.firebase:firebase-crashlytics")
-    implementation("com.google.firebase:firebase-analytics")
+    //implementation("com.google.firebase:firebase-crashlytics")
+    //implementation("com.google.firebase:firebase-analytics")
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     coreLibraryDesugaring ("com.android.tools:desugar_jdk_libs:2.0.4")
     implementation("net.zetetic:android-database-sqlcipher:4.5.4")
