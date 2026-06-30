@@ -32,7 +32,7 @@ fun AppNavHost(
         navController = navController,
         startDestination = startDestination
     ) {
-        //Pantalla 0: Login si ya esta registrado
+        //Pantalla: Login si ya esta registrado
         composable("login") {
             HomeScreen(navController)
         }

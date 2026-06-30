@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -484,6 +486,22 @@ private fun LicenseHeaderFixed(transporte: Int?) {
         // Capa 2 — overlay blanco para legibilidad
         // MODIFICA AQUÍ para ajustar la visibilidad de la imagen en el header:
         Box(Modifier.matchParentSize().background(Color.White.copy(alpha = 0.78f))) // MODIFICA AQUÍ
+
+        // ── Botón salir / regresar ──────────────────────────
+        IconButton(
+            onClick = { /* UI only — sin funcionalidad aún */ },
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(horizontal = 4.dp, vertical = 8.dp)
+                .size(40.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Close,
+                contentDescription = "Salir",
+                tint = burgundy.copy(alpha = 0.7f),
+                modifier = Modifier.size(22.dp)
+            )
+        }
 
         // Capa 3 — contenido
         Column(

@@ -17,6 +17,7 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -26,9 +27,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -44,6 +48,7 @@ import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
 import com.ifd.scr.licenciafederaldigital.ui.theme.patria
 import com.ifd.scr.licenciafederaldigital.util.LZString
+import com.ifd.scr.licenciafederaldigital.util.UserPrefs
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
@@ -134,6 +139,8 @@ fun ScanQR(navController: NavController) {
     LaunchedEffect(Unit) {
         if (!hasCameraPermission) permissionLauncher.launch(Manifest.permission.CAMERA)
     }
+
+    val pin by UserPrefs.getPIN(context).collectAsState(initial = null)
 
     val scanner = remember {
         BarcodeScanning.getClient(
@@ -240,7 +247,21 @@ fun ScanQR(navController: NavController) {
                 modifier = Modifier.fillMaxSize()
             )
 
-            ScannerOverlayDense(isScanning = !isProcessing, scanAttempts = scanAttempts)
+            ScannerOverlayDense(
+                isScanning = !isProcessing,
+                scanAttempts = scanAttempts,
+                onBackClick = {
+                    if (pin != null) {
+                        navController.navigate("login_pin") {
+                            popUpTo("scan_qr") { inclusive = true }
+                        }
+                    } else {
+                        navController.navigate("home") {
+                            popUpTo("scan_qr") { inclusive = true }
+                        }
+                    }
+                }
+            )
 
             // ── PROCESANDO ──────────────────────────────────────────────────
             if (isProcessing) {
@@ -294,7 +315,7 @@ fun ScanQR(navController: NavController) {
 
 // ─── Overlay principal ────────────────────────────────────────────────────────
 @Composable
-fun ScannerOverlayDense(isScanning: Boolean = true, scanAttempts: Int = 0) {
+fun ScannerOverlayDense(isScanning: Boolean = true, scanAttempts: Int = 0, onBackClick: () -> Unit) {
     val infiniteTransition = rememberInfiniteTransition(label = "scanner")
     val yOffset by infiniteTransition.animateFloat(
         initialValue = 0f,
@@ -320,6 +341,40 @@ fun ScannerOverlayDense(isScanning: Boolean = true, scanAttempts: Int = 0) {
             val frameSize    = (screenWidth * 0.85f).coerceAtMost(400.dp)
             val topPadding   = screenHeight * 0.20f
             val density      = LocalDensity.current
+
+            // ── FLECHA REGRESAR — círculo blanco + flecha negra ──
+            Box(
+                modifier = Modifier
+                    .statusBarsPadding()
+                    .align(Alignment.TopStart)
+                    .padding(start = 16.dp, top = 16.dp)
+                    .size(48.dp)
+                    .shadow(
+                        elevation = 6.dp,
+                        shape = CircleShape,
+                        ambientColor = Color.Black.copy(alpha = 0.20f),
+                        spotColor = Color.Black.copy(alpha = 0.12f)
+                    )
+                    .background(
+                        color = Color.White,
+                        shape = CircleShape
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                IconButton(
+                    onClick = onBackClick,
+                    modifier = Modifier.size(48.dp),
+                    colors = IconButtonDefaults.iconButtonColors(
+                        contentColor = Color.Black
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Regresar",
+                        modifier = Modifier.size(30.dp)
+                    )
+                }
+            }
 
             // ── OVERLAY CON RECORTE ──────────────────────────────────────
             // Oscurece toda la pantalla excepto el área de escaneo,
@@ -492,35 +547,28 @@ fun ScannerOverlayDense(isScanning: Boolean = true, scanAttempts: Int = 0) {
                         lineHeight = 20.sp
                     )
 
-                    // CAMBIO: Tips adicionales con color claro en lugar de GoldLightSC
-                    // para distinguirlos del texto principal
-                    if (scanAttempts > 50) {
-                        Text(
-                            text = "Intenta limpiar la cámara o el código QR",
-                            // MODIFICA AQUÍ para cambiar el color del tip 1:
-                            color = Color.White.copy(alpha = 0.90f), // MODIFICA AQUÍ
-                            textAlign = TextAlign.Center,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            modifier = Modifier
-                                .background(BurgundySC.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
-                                .padding(horizontal = 16.dp, vertical = 6.dp)
-                        )
-                    }
+                    // Tips de ayuda — siempre visibles
+                    Text(
+                        text = "Intenta limpiar la cámara o el código QR",
+                        color = Color.White.copy(alpha = 0.90f),
+                        textAlign = TextAlign.Center,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier
+                            .background(BurgundySC.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
+                            .padding(horizontal = 16.dp, vertical = 6.dp)
+                    )
 
-                    if (scanAttempts > 100) {
-                        Text(
-                            text = "Prueba con más luz o desde otro ángulo",
-                            // MODIFICA AQUÍ para cambiar el color del tip 2:
-                            color = GoldLightSC, // MODIFICA AQUÍ
-                            textAlign = TextAlign.Center,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            modifier = Modifier
-                                .background(BurgundySC.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
-                                .padding(horizontal = 16.dp, vertical = 6.dp)
-                        )
-                    }
+                    Text(
+                        text = "Prueba con más luz o desde otro ángulo",
+                        color = GoldLightSC,
+                        textAlign = TextAlign.Center,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier
+                            .background(BurgundySC.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
+                            .padding(horizontal = 16.dp, vertical = 6.dp)
+                    )
 
                 } else {
                     // ── ÉXITO ─────────────────────────────────────────────

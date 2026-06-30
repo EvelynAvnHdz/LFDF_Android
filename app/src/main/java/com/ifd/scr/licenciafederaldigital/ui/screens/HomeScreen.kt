@@ -7,6 +7,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -47,6 +49,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
+import com.ifd.scr.licenciafederaldigital.data.database.AppDatabase
 import com.ifd.scr.licenciafederaldigital.ui.dialogs.DialogTerminosCondiciones
 import com.ifd.scr.licenciafederaldigital.ui.dialogs.MaxAttemptsDialog
 import com.ifd.scr.licenciafederaldigital.ui.theme.patria
@@ -101,6 +104,17 @@ fun HomeScreen(navController: NavController) {
         }
 
         UserPrefs.clearLicenciaScan(context)
+    }
+
+    // ── Redirección si el usuario ya tiene PIN ──────────────
+    LaunchedEffect(Unit) {
+        val db = AppDatabase.getDatabase(appContext)
+        val pin = db.userDao().pinDao()?.pin
+        if (pin != null) {
+            navController.navigate("login_pin") {
+                popUpTo("home") { inclusive = true }
+            }
+        }
     }
 
     LaunchedEffect(termsAccepted) {
@@ -194,13 +208,15 @@ fun HomeScreen(navController: NavController) {
                 // 🔹 Empujamos hacia el centro/abajo con un peso menor arriba
                 Spacer(modifier = Modifier.height(25.dp))
 
-                // 🔹 IMAGEN CENTRAL — pegada al botón
+                // 🔹 LOGO CENTRAL — con esquinas redondeadas
                 Image(
-                    painter = painterResource(id = R.drawable.credencial),
-                    contentDescription = "Ilustración",
+                    painter = painterResource(id = R.drawable.logo_aplicacion),
+                    contentDescription = "Logo de la aplicación",
                     modifier = Modifier
-                        .fillMaxWidth(0.75f)
-                        .height(180.dp)
+                        .fillMaxWidth(0.5f)
+                        .aspectRatio(1f)
+                        .clip(RoundedCornerShape(24.dp)),
+                    contentScale = ContentScale.Fit
                 )
 
                 Spacer(modifier = Modifier.height(20.dp))
