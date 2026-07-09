@@ -39,12 +39,15 @@ import com.ifd.scr.licenciafederaldigital.data.database.AppDatabase
 import com.ifd.scr.licenciafederaldigital.data.database.entity.LicenseEntity
 import com.ifd.scr.licenciafederaldigital.data.model.Licencia
 import com.ifd.scr.licenciafederaldigital.navigation.BottomBar
+import com.ifd.scr.licenciafederaldigital.ui.components.ScanBackButton
 import com.ifd.scr.licenciafederaldigital.ui.theme.patria
 import com.ifd.scr.licenciafederaldigital.util.LZString
 import com.ifd.scr.licenciafederaldigital.util.LZStringJS
 import com.ifd.scr.licenciafederaldigital.util.UserPrefs
 import com.ifd.scr.licenciafederaldigital.viewmodel.LicenseViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import mx.sct.licencia.ferroviaria.R
 import mx.sct.licencia.ScanQR
 import java.text.SimpleDateFormat
@@ -68,6 +71,17 @@ fun QRCodeView(
         factory = LicenseViewModel.LicenseViewModelFactory(database)
     )
     val activity = LocalContext.current as Activity
+
+    // ── Destino de regreso según autenticación ──────────
+    var backDestination by remember { mutableStateOf("home") }
+
+    LaunchedEffect(Unit) {
+        val db = AppDatabase.getDatabase(context)
+        val pin = db.userDao().pinDao()?.pin
+        backDestination = if (pin != null) "login_pin" else "home"
+    }
+
+    val isScanSession by UserPrefs.isScanSession(context).collectAsState(initial = false)
 
     val localLicenseWithMedia by licenseViewModel.localLicenseWithMedia.collectAsState()
     val dataStoreLicense by UserPrefs.getLicenciaScan(context).collectAsState(initial = null)
@@ -104,12 +118,43 @@ fun QRCodeView(
         else -> null
     }
 
+    // ── QR bitmap generado asíncronamente ──────────────
+    var qrBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var isGeneratingQR by remember { mutableStateOf(false) }
+
+    LaunchedEffect(protocol) {
+        if (protocol != null) {
+            isGeneratingQR = true
+            qrBitmap = withContext(Dispatchers.Default) {
+                val payload = compressQRData(protocol!!)
+                Log.d("QR_DEBUG", "PROTOCOLO PLANO:\n$protocol")
+                Log.d("QR_DEBUG", "QR PAYLOAD:\n$payload")
+                createQRBitmap(payload)
+            }
+            isGeneratingQR = false
+        }
+    }
+
     Scaffold(
         bottomBar = { BottomBar(navController) },
         modifier = Modifier.fillMaxSize()
     ) { paddingValues ->
 
         BackHandler { activity.finishAffinity() }
+
+        // ── Botón de regreso — ambos flujos ──
+        ScanBackButton {
+            if (isScanSession) {
+                scope.launch { UserPrefs.setScanSession(context, false) }
+                navController.navigate(backDestination) {
+                    popUpTo(0) { inclusive = true }
+                }
+            } else {
+                navController.navigate("login_pin") {
+                    popUpTo(0) { inclusive = true }
+                }
+            }
+        }
 
         Box(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
 
@@ -128,7 +173,7 @@ fun QRCodeView(
                     .background(Color.White.copy(alpha = 0.65f))
             )
 
-            if (protocol == null) {
+            if (protocol == null || isGeneratingQR) {
                 // ── Loading state homologado ──
                 Column(
                     modifier = Modifier.fillMaxSize(),
@@ -142,7 +187,7 @@ fun QRCodeView(
                     )
                     Spacer(modifier = Modifier.height(20.dp))
                     Text(
-                        text = "Cargando datos de la licencia…",
+                        text = if (isGeneratingQR) "Generando QR…" else "Cargando datos de la licencia…",
                         fontFamily = patria,
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
@@ -150,12 +195,7 @@ fun QRCodeView(
                     )
                 }
             } else {
-                val qrPayload = compressQRData(protocol)
-
-                Log.d("QR_DEBUG", "PROTOCOLO PLANO:\n$protocol")
-                Log.d("QR_DEBUG", "QR PAYLOAD:\n$qrPayload")
-
-                val qrBitmap = createQRBitmap(qrPayload)
+                val qrBitmapVal = qrBitmap ?: return@Box
 
                 Column(
                     modifier = Modifier
@@ -220,7 +260,7 @@ fun QRCodeView(
                             .padding(16.dp)
                     ) {
                         Image(
-                            bitmap = qrBitmap.asImageBitmap(),
+                            bitmap = qrBitmapVal.asImageBitmap(),
                             contentDescription = "Código QR",
                             modifier = Modifier.size(300.dp)
                         )

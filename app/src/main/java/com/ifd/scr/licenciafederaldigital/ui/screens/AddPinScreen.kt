@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import com.ifd.scr.licenciafederaldigital.data.database.AppDatabase
+import com.ifd.scr.licenciafederaldigital.ui.components.InstitutionalFooter
 import com.ifd.scr.licenciafederaldigital.ui.theme.patria
 import mx.sct.licencia.ferroviaria.R
 import androidx.compose.ui.focus.FocusRequester
@@ -63,35 +64,7 @@ fun AddPin(
 
     Scaffold(
 
-        bottomBar = {
-
-            Column {
-
-                // Línea dorada institucional
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(2.dp)
-                        .background(gold)
-                )
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .background(black)
-                        .padding(vertical = 12.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-
-                    Image(
-                        painter = painterResource(id = R.drawable.footer),
-                        contentDescription = "Footer",
-                        modifier = Modifier.fillMaxWidth(0.55f)
-                    )
-                }
-            }
-        }
+        bottomBar = { InstitutionalFooter() }
 
     ) { paddingValues ->
 

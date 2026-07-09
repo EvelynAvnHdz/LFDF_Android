@@ -199,9 +199,7 @@ fun ScanQR(navController: NavController) {
                                                                         isProcessing = false
                                                                     } else {
                                                                         context.saveProtocol(protocol)
-                                                                        navController.navigate("license_preview/-1") {
-                                                                            popUpTo("scan_qr") { inclusive = true }
-                                                                        }
+                                                                        navController.navigate("license_preview/-1?origin=scan_qr")
                                                                     }
                                                                 } catch (e: Exception) {
                                                                     Log.e("ML_KIT", "Error: ${e.message}", e)

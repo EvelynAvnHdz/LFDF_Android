@@ -1,6 +1,7 @@
 package com.ifd.scr.licenciafederaldigital.ui.screens
 
-import android.widget.Toast
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
@@ -57,6 +57,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import mx.sct.licencia.ferroviaria.R
+import com.ifd.scr.licenciafederaldigital.ui.dialogs.AppDialog
 import com.ifd.scr.licenciafederaldigital.ui.dialogs.ServerErrorDialog
 import com.ifd.scr.licenciafederaldigital.ui.theme.patria
 import com.ifd.scr.licenciafederaldigital.util.UserPrefs
@@ -90,6 +91,8 @@ fun DownloadLicense(
     val scope = rememberCoroutineScope()
 
     var showServerErrorDialog by remember { mutableStateOf(false) }
+    var showApiErrorDialog  by remember { mutableStateOf(false) }
+    var apiErrorMessage     by remember { mutableStateOf("") }
     var isLoading             by remember { mutableStateOf(false) }
 
     var showCurpError     by remember { mutableStateOf(false) }
@@ -113,7 +116,8 @@ fun DownloadLicense(
                     "pin_screen/${result.codigo}/$curp/$telefono/$password"
                 )
             } else {
-                Toast.makeText(context, result.toString(), Toast.LENGTH_SHORT).show()
+                showApiErrorDialog = true
+                apiErrorMessage = "No se pudo enviar la solicitud. Intenta de nuevo."
             }
         }
     }
@@ -127,7 +131,8 @@ fun DownloadLicense(
             if (error.contains("timed")) {
                 showServerErrorDialog = true
             } else {
-                Toast.makeText(context, "Error: $error", Toast.LENGTH_LONG).show()
+                showApiErrorDialog = true
+                apiErrorMessage = error
             }
         }
     }
@@ -479,6 +484,17 @@ fun DownloadLicense(
         if (showServerErrorDialog) {
             ServerErrorDialog(
                 onDismiss = { showServerErrorDialog = false }
+            )
+        }
+        if (showApiErrorDialog) {
+            AppDialog(
+                onDismiss = { showApiErrorDialog = false },
+                icon = Icons.Default.ErrorOutline,
+                title = "Error",
+                message = apiErrorMessage,
+                confirmText = "Aceptar",
+                iconTintColor = Color(0xFF611232),
+                buttonColor = Color(0xFF611232)
             )
         }
     }

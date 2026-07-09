@@ -105,20 +105,27 @@ fun AppNavHost(
         }
         //Pantalla 7: Descargar Licencia
         composable(
-            route = "license_preview/{expedienteMedico}",
+            route = "license_preview/{expedienteMedico}?origin={origin}",
             arguments = listOf(
                 navArgument("expedienteMedico") {
                     type = NavType.StringType
+                },
+                navArgument("origin") {
+                    type = NavType.StringType
+                    defaultValue = ""
                 }
             )
         ) { backStackEntry ->
 
             val expedienteMedico =
                 backStackEntry.arguments?.getString("expedienteMedico")
+            val origin =
+                backStackEntry.arguments?.getString("origin") ?: ""
 
             RailwayLicenseScreen(
                 navController = navController,
-                expedienteMedico = expedienteMedico
+                expedienteMedico = expedienteMedico,
+                origin = origin
             )
         }
 
@@ -130,14 +137,24 @@ fun AppNavHost(
             ScanQR(navController)
         }
 
-        composable("page_navigation") {
+        composable("scan_qr") {
+            ScanQR(navController)
+        }
+
+        composable(
+            route = "page_navigation",
+        ) {
             PageNav(navController)
         }
 
-        composable("create_qr") {
+        composable(
+            route = "create_qr",
+        ) {
             QRCodeView(navController)
         }
-        composable("terminos_screen") {
+        composable(
+            route = "terminos_screen",
+        ) {
             TerminosScreen(navController)
         }
     }

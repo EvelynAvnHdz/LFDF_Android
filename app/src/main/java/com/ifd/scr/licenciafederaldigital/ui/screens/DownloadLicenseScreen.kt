@@ -35,9 +35,11 @@ import androidx.navigation.NavHostController
 import mx.sct.licencia.ferroviaria.R
 import com.ifd.scr.licenciafederaldigital.data.database.AppDatabase
 import com.ifd.scr.licenciafederaldigital.navigation.BottomBar
+import com.ifd.scr.licenciafederaldigital.ui.components.ScanBackButton
 import com.ifd.scr.licenciafederaldigital.ui.theme.patria
 import com.ifd.scr.licenciafederaldigital.util.UserPrefs
 import com.ifd.scr.licenciafederaldigital.viewmodel.LicenseViewModel
+import kotlinx.coroutines.launch
 
 
 
@@ -58,12 +60,24 @@ fun PageNav(navController: NavHostController) {
     val titleFontSize     = if (isSmallScreen) 20.sp else 22.sp
     val horizontalPadding = if (isSmallScreen) 16.dp else 20.dp
 
+    val isScanSession by UserPrefs.isScanSession(context).collectAsState(initial = false)
+
     val database: AppDatabase = AppDatabase.getDatabase(context)
     val licenseViewModel: LicenseViewModel = viewModel(
         factory = LicenseViewModel.LicenseViewModelFactory(database)
     )
 
     val activity = LocalContext.current as Activity
+
+    // ── Destino de regreso según autenticación ──────────
+    var backDestination by remember { mutableStateOf("home") }
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(Unit) {
+        val db = AppDatabase.getDatabase(context)
+        val pin = db.userDao().pinDao()?.pin
+        backDestination = if (pin != null) "login_pin" else "home"
+    }
 
     // ── Sin cambios de backend ───────────────────────────────────────────────
     val localLicenseWithMedia by licenseViewModel.localLicenseWithMedia.collectAsState()
@@ -101,6 +115,20 @@ fun PageNav(navController: NavHostController) {
     ) { padding ->
 
         BackHandler { activity.finishAffinity() }
+
+        // ── Botón de regreso — ambos flujos ──
+        ScanBackButton {
+            if (isScanSession) {
+                scope.launch { UserPrefs.setScanSession(context, false) }
+                navController.navigate(backDestination) {
+                    popUpTo(0) { inclusive = true }
+                }
+            } else {
+                navController.navigate("login_pin") {
+                    popUpTo(0) { inclusive = true }
+                }
+            }
+        }
 
         // ── CONTENEDOR PRINCIPAL con fondo ────────────────────────────────
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {

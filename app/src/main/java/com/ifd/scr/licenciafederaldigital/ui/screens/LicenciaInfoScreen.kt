@@ -5,10 +5,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -37,6 +38,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.rememberNavController
+import kotlinx.coroutines.delay
 import com.ifd.scr.licenciafederaldigital.data.database.AppDatabase
 import com.ifd.scr.licenciafederaldigital.data.database.entity.LicenseEntity
 import com.ifd.scr.licenciafederaldigital.data.database.entity.RemarkEntity
@@ -46,6 +48,7 @@ import com.ifd.scr.licenciafederaldigital.data.model.Media
 import com.ifd.scr.licenciafederaldigital.data.model.UserJWT
 import com.ifd.scr.licenciafederaldigital.navigation.BottomBar
 import com.ifd.scr.licenciafederaldigital.ui.theme.patria
+import com.ifd.scr.licenciafederaldigital.ui.components.ScanBackButton
 import com.ifd.scr.licenciafederaldigital.util.UserPrefs
 import com.ifd.scr.licenciafederaldigital.util.UserPrefs.getEmail
 import com.ifd.scr.licenciafederaldigital.util.UserPrefs.getPIN
@@ -73,7 +76,8 @@ import java.time.LocalDateTime
 @Composable
 fun RailwayLicenseScreen(
     navController: NavHostController,
-    expedienteMedico: String?
+    expedienteMedico: String?,
+    origin: String = ""
 ) {
     val database: AppDatabase = AppDatabase.getDatabase(LocalContext.current)
     val licenseViewModel: LicenseViewModel = viewModel(
@@ -113,11 +117,55 @@ fun RailwayLicenseScreen(
     var updateFlag by remember { mutableStateOf<Int?>(null) }
     var apiFailed by remember { mutableStateOf(false) }
 
+    // ── Bandera de sesión de escaneo: persiste entre pestañas ──
+    val isScanSession by UserPrefs.isScanSession(context).collectAsState(initial = false)
+
     val burgundy = colorResource(id = R.color.gobmx_burgundy)
 
-    BackHandler { activity.finishAffinity() }
+    // ── Lógica de regreso según origen ────────────────────
+    //     La determinación del destino para orígenes distintos
+    //     de scan_qr se calcula asíncronamente para evitar
+    //     bloquear el hilo principal.
+    var backDestination by remember { mutableStateOf("") }
+    var loadingTimedOut by remember { mutableStateOf(false) }
 
-    if (expedienteMedico.toString() == "-1") {
+    LaunchedEffect(origin) {
+        if (origin != "scan_qr") {
+            backDestination = resolveBackDestination(context)
+        }
+    }
+
+    val onBack: () -> Unit = {
+        if (origin == "scan_qr") {
+            scope.launch { UserPrefs.setScanSession(context, false) }
+            navController.popBackStack()
+        } else {
+            navController.navigate(backDestination) {
+                popUpTo(0) { inclusive = true }
+            }
+        }
+    }
+
+    // ── Timeout de carga: si tras 3 s no hay licencia,
+    //     se muestra error en lugar de carga infinita.
+    LaunchedEffect(Unit) {
+        delay(3000)
+        loadingTimedOut = true
+    }
+
+    BackHandler { onBack() }
+
+    // ── Persistir sesión de escaneo entre pestañas ──────────
+    LaunchedEffect(origin) {
+        if (origin == "scan_qr") {
+            UserPrefs.setScanSession(context, true)
+        }
+    }
+
+    val isScanMode = expedienteMedico.toString() == "-1" ||
+        (isScanSession && origin != "scan_qr")
+
+    if (isScanMode) {
 
         LaunchedEffect(Unit) {
             savedProtocol = context.getProtocol()
@@ -362,9 +410,11 @@ fun RailwayLicenseScreen(
     // ─── Scaffold ────────────────────────────────────────────────────────────
     Scaffold(bottomBar = { BottomBar(navController) }) { padding ->
 
-        if (showTransporteErrorDialog) return@Scaffold
+        Box(modifier = Modifier.fillMaxSize()) {
 
-        if (expedienteMedico.toString() == "-1") {
+            if (showTransporteErrorDialog) return@Scaffold
+
+        if (isScanMode) {
             when {
                 isLoadingScannedData || (loadState is LicenseLoadState.Loading && licenseData == null && dataStoreLicense == null) -> {
                     LoadingState(padding, "Cargando tu licencia...", "Esto tomará solo un momento.")
@@ -380,6 +430,13 @@ fun RailwayLicenseScreen(
             val shouldShowLocalOnly = updateFlag == 2 || apiFailed
             val effectiveLicense = if (shouldShowLocalOnly) localLicense else displayLicense
             when {
+                loadState is LicenseLoadState.Idle && effectiveLicense == null && localLicense == null -> {
+                    if (loadingTimedOut) {
+                        ErrorState(padding, "No se encontró una licencia disponible", "Regresar") { onBack() }
+                    } else {
+                        LoadingState(padding, "Cargando tu licencia", "Esto tomará solo un momento.")
+                    }
+                }
                 updateFlag == 1 && !apiFailed && loadState is LicenseLoadState.Loading -> {
                     LoadingState(padding, "Actualizando tu licencia...", "Esto tomará solo un momento.")
                 }
@@ -410,6 +467,11 @@ fun RailwayLicenseScreen(
         BackHandler(enabled = true) { }
         ErrorInfoDialog(showDialog = showDialog, navController = navController)
     }
+
+            // ── Botón de regreso — visible en ambos flujos ──
+            ScanBackButton(onClick = onBack)
+
+        } // Cierre del Box wrapper del Scaffold
 }
 
 // ─── Estado de carga ─────────────────────────────────────────────────────────
@@ -486,22 +548,6 @@ private fun LicenseHeaderFixed(transporte: Int?) {
         // Capa 2 — overlay blanco para legibilidad
         // MODIFICA AQUÍ para ajustar la visibilidad de la imagen en el header:
         Box(Modifier.matchParentSize().background(Color.White.copy(alpha = 0.78f))) // MODIFICA AQUÍ
-
-        // ── Botón salir / regresar ──────────────────────────
-        IconButton(
-            onClick = { /* UI only — sin funcionalidad aún */ },
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(horizontal = 4.dp, vertical = 8.dp)
-                .size(40.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Default.Close,
-                contentDescription = "Salir",
-                tint = burgundy.copy(alpha = 0.7f),
-                modifier = Modifier.size(22.dp)
-            )
-        }
 
         // Capa 3 — contenido
         Column(
@@ -902,6 +948,17 @@ fun formatearFecha(fecha: String?): String {
         LocalDate.parse(fecha, DateTimeFormatter.ofPattern("yyyy-MM-dd"))
             .format(DateTimeFormatter.ofPattern("dd/MM/yy"))
     } catch (e: Exception) { fecha }
+}
+
+/**
+ * Determina el destino de regreso según autenticación.
+ * Encapsulada aquí para facilitar futuras modificaciones
+ * sin tocar el código del botón.
+ */
+private suspend fun resolveBackDestination(context: android.content.Context): String {
+    val db = AppDatabase.getDatabase(context)
+    val pin = db.userDao().pinDao()?.pin
+    return if (pin != null) "login_pin" else "home"
 }
 
 @Preview(showBackground = true)

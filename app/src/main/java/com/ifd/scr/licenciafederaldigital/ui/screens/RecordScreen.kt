@@ -1,7 +1,6 @@
 package com.ifd.scr.licenciafederaldigital.ui.screens
 
 import android.util.Log
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -10,6 +9,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material3.*
 import androidx.compose.material3.ButtonDefaults
@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import com.ifd.scr.licenciafederaldigital.ui.dialogs.AppDialog
 import com.ifd.scr.licenciafederaldigital.ui.theme.patria
 import com.ifd.scr.licenciafederaldigital.util.UserPrefs
 import com.ifd.scr.licenciafederaldigital.viewmodel.DataViewModel
@@ -58,6 +59,8 @@ fun ExpedienteScreen(
     var isLoading        by remember { mutableStateOf(false) }
     var showError        by remember { mutableStateOf(false) }
     var errorMessage     by remember { mutableStateOf("") }
+    var showErrorDialog  by remember { mutableStateOf(false) }
+    var dialogErrorMessage by remember { mutableStateOf("") }
 
     val context = LocalContext.current
 
@@ -97,12 +100,8 @@ fun ExpedienteScreen(
 
                 errorMessage =
                     "No se encontró ninguna licencia con este número de expediente"
-
-                Toast.makeText(
-                    context,
-                    errorMessage,
-                    Toast.LENGTH_LONG
-                ).show()
+                showErrorDialog = true
+                dialogErrorMessage = errorMessage
             }
         }
     }
@@ -137,11 +136,8 @@ fun ExpedienteScreen(
                     "Error al validar el expediente. Intenta nuevamente."
             }
 
-            Toast.makeText(
-                context,
-                errorMessage,
-                Toast.LENGTH_LONG
-            ).show()
+            showErrorDialog = true
+            dialogErrorMessage = errorMessage
         }
     }
 
@@ -346,12 +342,9 @@ fun ExpedienteScreen(
 
                             errorMessage =
                                 "Por favor ingresa el número de expediente"
-
-                            Toast.makeText(
-                                context,
-                                errorMessage,
-                                Toast.LENGTH_SHORT
-                            ).show()
+                            showError = true
+                            showErrorDialog = true
+                            dialogErrorMessage = errorMessage
 
                             return@Button
                         }
@@ -399,12 +392,8 @@ fun ExpedienteScreen(
 
                                     errorMessage =
                                         "No se encontró la sesión del usuario"
-
-                                    Toast.makeText(
-                                        context,
-                                        errorMessage,
-                                        Toast.LENGTH_LONG
-                                    ).show()
+                                    showErrorDialog = true
+                                    dialogErrorMessage = errorMessage
                                 }
 
                             } catch (e: Exception) {
@@ -420,12 +409,8 @@ fun ExpedienteScreen(
 
                                 errorMessage =
                                     "Error inesperado: ${e.message}"
-
-                                Toast.makeText(
-                                    context,
-                                    errorMessage,
-                                    Toast.LENGTH_SHORT
-                                ).show()
+                                showErrorDialog = true
+                                dialogErrorMessage = errorMessage
                             }
                         }
                     },
@@ -464,6 +449,18 @@ fun ExpedienteScreen(
                 Spacer(modifier = Modifier.weight(0.5f))
             }
         }
+    }
+
+    if (showErrorDialog) {
+        AppDialog(
+            onDismiss = { showErrorDialog = false },
+            icon = Icons.Default.ErrorOutline,
+            title = "Error",
+            message = dialogErrorMessage,
+            confirmText = "Aceptar",
+            iconTintColor = Color(0xFF611232),
+            buttonColor = Color(0xFF611232)
+        )
     }
 }
 

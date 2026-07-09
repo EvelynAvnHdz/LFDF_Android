@@ -44,6 +44,8 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import com.ifd.scr.licenciafederaldigital.ui.dialogs.AppDialog
+import com.ifd.scr.licenciafederaldigital.ui.components.InstitutionalFooter
 import com.ifd.scr.licenciafederaldigital.ui.theme.patria
 import com.ifd.scr.licenciafederaldigital.util.UserPrefs
 import kotlinx.coroutines.launch
@@ -62,6 +64,7 @@ fun ConfirmPin(
     val green    = colorResource(id = R.color.gobmx_green)
 
     var pinConfirm by remember { mutableStateOf("") }
+    var showPinMismatch by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -70,35 +73,7 @@ fun ConfirmPin(
 
     Scaffold(
 
-        bottomBar = {
-
-            Column {
-
-                // Línea dorada institucional
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(2.dp)
-                        .background(gold)
-                )
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .background(black)
-                        .padding(vertical = 12.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-
-                    Image(
-                        painter = painterResource(id = R.drawable.footer),
-                        contentDescription = "Footer",
-                        modifier = Modifier.fillMaxWidth(0.55f)
-                    )
-                }
-            }
-        }
+        bottomBar = { InstitutionalFooter() }
 
     ) { paddingValues ->
 
@@ -236,12 +211,7 @@ fun ConfirmPin(
                             navController.navigate("expediente_screen")
 
                         } else {
-
-                            Toast.makeText(
-                                context,
-                                "Los PIN no coinciden",
-                                Toast.LENGTH_SHORT
-                            ).show()
+                            showPinMismatch = true
                         }
                     },
                     enabled = pinConfirm.length == 4,
@@ -268,6 +238,18 @@ fun ConfirmPin(
                 Spacer(modifier = Modifier.weight(0.5f))
             }
         }
+    }
+
+    if (showPinMismatch) {
+        AppDialog(
+            onDismiss = { showPinMismatch = false },
+            icon = Icons.Default.Lock,
+            title = "PIN no coincide",
+            message = "Los PIN ingresados no coinciden. Inténtalo de nuevo.",
+            confirmText = "Intentar de nuevo",
+            iconTintColor = Color(0xFF611232),
+            buttonColor = Color(0xFF611232)
+        )
     }
 }
 

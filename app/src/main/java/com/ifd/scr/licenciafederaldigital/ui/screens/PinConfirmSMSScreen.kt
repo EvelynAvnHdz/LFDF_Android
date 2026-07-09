@@ -13,6 +13,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -36,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
+import com.ifd.scr.licenciafederaldigital.ui.dialogs.AppDialog
 import com.ifd.scr.licenciafederaldigital.ui.dialogs.DialogPIN
 import com.ifd.scr.licenciafederaldigital.ui.theme.patria
 import com.ifd.scr.licenciafederaldigital.util.UserPrefs.estaBloqueado
@@ -71,6 +73,7 @@ fun SmsVerificationScreen(
     var timeLeft by remember { mutableStateOf(150) }
     var visibility by remember { mutableStateOf(false) }
     var showDialog by remember { mutableStateOf(false) }
+    var showLimitDialog by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
     val dataViewModel: DataViewModel = viewModel()
@@ -300,9 +303,9 @@ fun SmsVerificationScreen(
                         .height(56.dp),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = green,
+                        containerColor = Color(0xFF611232),
                         contentColor = Color.White,
-                        disabledContainerColor = green.copy(alpha = 0.5f),
+                        disabledContainerColor = Color(0xFF611232).copy(alpha = 0.5f),
                         disabledContentColor = Color.White.copy(alpha = 0.6f)
                     )
                 ) {
@@ -324,6 +327,17 @@ fun SmsVerificationScreen(
         DialogPIN {
             showDialog = false
         }
+    }
+    if (showLimitDialog) {
+        AppDialog(
+            onDismiss = { showLimitDialog = false },
+            icon = Icons.Default.Warning,
+            title = "Límite alcanzado",
+            message = "Has alcanzado el límite de intentos. Intenta de nuevo más tarde.",
+            confirmText = "Aceptar",
+            iconTintColor = Color(0xFF611232),
+            buttonColor = Color(0xFF611232)
+        )
     }
 }
 

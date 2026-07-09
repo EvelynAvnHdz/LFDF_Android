@@ -36,6 +36,7 @@ object UserPrefs {
 
     private val GET_TIME = stringPreferencesKey("TIME")
     private val LICENCIA = stringPreferencesKey("licencia")
+    private val IS_SCAN_SESSION = booleanPreferencesKey("is_scan_session")
 
 
 
@@ -343,9 +344,19 @@ fun getLicenciaScan(context: Context): Flow<Licencia?> {
     suspend fun clearTime(context: Context) {
         context.dataStore.edit { preferences ->
             preferences.remove(GET_TIME)
-            // preferences.clear()
         }
     }
+
+    suspend fun setScanSession(context: Context, active: Boolean) {
+        context.dataStore.edit { prefs ->
+            prefs[IS_SCAN_SESSION] = active
+        }
+    }
+
+    fun isScanSession(context: Context): Flow<Boolean> =
+        context.dataStore.data.map { prefs ->
+            prefs[IS_SCAN_SESSION] ?: false
+        }
 
 
 

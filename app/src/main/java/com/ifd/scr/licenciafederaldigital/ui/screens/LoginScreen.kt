@@ -1,6 +1,6 @@
 package com.ifd.scr.licenciafederaldigital.ui.screens
 
-import ResetPinDialog
+import com.ifd.scr.licenciafederaldigital.ui.dialogs.ResetPinDialog
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -45,6 +46,9 @@ import androidx.compose.material.icons.filled.Fingerprint
 import androidx.core.content.ContextCompat
 import mx.sct.licencia.ferroviaria.R
 import com.ifd.scr.licenciafederaldigital.data.database.AppDatabase
+import com.ifd.scr.licenciafederaldigital.ui.components.InstitutionalFooter
+import com.ifd.scr.licenciafederaldigital.ui.dialogs.AppDialog
+import com.ifd.scr.licenciafederaldigital.ui.theme.patria
 import com.ifd.scr.licenciafederaldigital.util.UserPrefs
 import kotlinx.coroutines.launch
 
@@ -65,6 +69,7 @@ fun LoginPin(navController: NavController) {
     // Guardamos qué tipo de autenticador se usará para mostrar el ícono correcto
     var authenticatorType by remember { mutableStateOf<Int?>(null) }
     val coroutineScope = rememberCoroutineScope()
+    var showPinError by remember { mutableStateOf(false) }
 
     BackHandler(enabled = true) {}
 
@@ -191,6 +196,7 @@ fun LoginPin(navController: NavController) {
                 Log.e("BIOMETRIC_NAVIGATE", "Navegando a license_preview...")
                 coroutineScope.launch {
                     UserPrefs.setUpdate(context, "1")
+                    UserPrefs.setScanSession(context, false)
                     val savedPin = database.userDao().pinDao()?.pin
                     navController.navigate("license_preview/${savedPin}") {
                         popUpTo("login_pin") { inclusive = true }
@@ -206,60 +212,90 @@ fun LoginPin(navController: NavController) {
         modifier = Modifier.fillMaxSize(),
         color = Color.Transparent
     ) {
-        Scaffold { paddingValues ->
+        Scaffold(
+            bottomBar = { InstitutionalFooter() },
+            floatingActionButton = {
+                FloatingActionButton(
+                    onClick = { navController.navigate("scan_qr") },
+                    containerColor = Color(0xFFEDD8A4),
+                    contentColor = Color(0xFF161A1D),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.codigoqr),
+                        contentDescription = "Escanear QR",
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+            }
+        ) { paddingValues ->
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .navigationBarsPadding()
+                    .padding(paddingValues)
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.bg_app),
                     contentDescription = "Background",
                     modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
-                    alpha = 0.7F
+                    contentScale = ContentScale.Crop
                 )
-                Image(
-                    painter = painterResource(id = R.drawable.bg_forms),
-                    contentDescription = "Logo",
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(paddingValues.calculateTopPadding() + 8.dp)
+                        .fillMaxSize()
+                        .background(Color.White.copy(alpha = 0.45f))
                 )
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(top = paddingValues.calculateTopPadding() + 80.dp)
                         .padding(horizontal = 24.dp)
                         .verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Spacer(modifier = Modifier.height(40.dp))
+                    Spacer(modifier = Modifier.height(36.dp))
 
-                    Icon(
-                        Icons.Default.Lock,
-                        contentDescription = null,
-                        modifier = Modifier.size(64.dp)
+                    // 🔹 Header — logo institucional
+                    Image(
+                        painter = painterResource(id = R.drawable.headerimage),
+                        contentDescription = "Logo",
+                        modifier = Modifier.fillMaxWidth(0.55f)
                     )
 
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(28.dp))
 
-                    Text(
-                        stringResource(id = R.string.title_login_screen),
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF9D2449)
-                    )
+                    // 🔹 Ícono + Título — guinda institucional
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Default.Lock,
+                            contentDescription = null,
+                            modifier = Modifier.size(32.dp),
+                            tint = Color(0xFF611232)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            "Iniciar sesión",
+                            fontFamily = patria,
+                            fontSize = 26.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF611232)
+                        )
+                    }
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
+                    // 🔹 Subtítulo
                     Text(
                         text = stringResource(id = R.string.login_message),
                         textAlign = TextAlign.Center,
-                        color = Color.Gray
+                        color = Color(0xFF002F2A),
+                        fontSize = 15.sp
                     )
 
-                    Spacer(modifier = Modifier.height(48.dp))
+                    Spacer(modifier = Modifier.height(36.dp))
 
                     OtpInputFieldPINLogin(
                         otpValue = pinConfirm,
@@ -272,72 +308,9 @@ fun LoginPin(navController: NavController) {
                         navController = navController
                     )
 
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(28.dp))
 
-                    if (biometricAvailable) {
-                        OutlinedButton(
-                            onClick = {
-                                Log.e("BIOMETRIC_CLICK", "Botón presionado")
-                                showBiometricPrompt {
-                                    coroutineScope.launch {
-                                        UserPrefs.setUpdate(context, "1")
-                                        val savedPin = database.userDao().pinDao()?.pin
-                                        navController.navigate("license_preview/${savedPin}") {
-                                            popUpTo("login_pin") { inclusive = true }
-                                        }
-                                    }
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = Color(0xFF9D2449)
-                            ),
-                            border = androidx.compose.foundation.BorderStroke(
-                                1.dp,
-                                Color(0xFF9D2449)
-                            )
-                        ) {
-                            // Ícono y texto cambian según el método disponible
-                            Icon(
-                                imageVector = when (authenticatorType) {
-                                    BiometricManager.Authenticators.BIOMETRIC_WEAK ->
-                                        Icons.Default.Face
-                                    else ->
-                                        Icons.Default.Fingerprint
-                                },
-                                contentDescription = null,
-                                modifier = Modifier.size(24.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                when (authenticatorType) {
-                                    BiometricManager.Authenticators.BIOMETRIC_STRONG ->
-                                        "Usar Huella o Rostro"
-                                    BiometricManager.Authenticators.BIOMETRIC_WEAK ->
-                                        "Usar Reconocimiento Facial"
-                                    else ->
-                                        "Usar Biometría"
-                                }
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(24.dp))
-
-                    OutlinedButton(
-                        onClick = { navController.navigate("scan_qr") },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = Color(0xFF9D2449)
-                        ),
-                        border = androidx.compose.foundation.BorderStroke(
-                            1.dp,
-                            Color(0xFF9D2449)
-                        )
-                    ) {
-                        Text("Validar Otra Licencia")
-                    }
-
+                    // 🔹 Botón Acceder
                     Button(
                         onClick = {
                             if (pinConfirm.length == 4) {
@@ -345,28 +318,115 @@ fun LoginPin(navController: NavController) {
                                     UserPrefs.setUpdate(context, "1")
                                     val savedPin = database.userDao().pinDao()?.pin
                                     if (savedPin == pinConfirm) {
+                                        UserPrefs.setScanSession(context, false)
                                         navController.navigate("license_preview/${savedPin}")
                                     } else {
                                         Toast.makeText(context, "PIN incorrecto", Toast.LENGTH_SHORT).show()
+                                        showPinError = true
                                     }
                                 }
-                                Log.e("Confirm PIN", pinConfirm)
                             }
                         },
                         enabled = pinConfirm.length == 4,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp),
+                        shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF9D2449),
-                            contentColor = Color.White
+                            containerColor = Color(0xFF1E5B4F),
+                            contentColor = Color.White,
+                            disabledContainerColor = Color(0xFF1E5B4F).copy(alpha = 0.5f),
+                            disabledContentColor = Color.White.copy(alpha = 0.6f)
                         )
                     ) {
-                        Text(stringResource(id = R.string.title_login_screen))
+                        Text(
+                            "Acceder",
+                            fontFamily = patria,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    // 🔹 Fila secundaria: biometría (izq) + Olvidé PIN (der)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (biometricAvailable) {
+                            TextButton(
+                                onClick = {
+                                    showBiometricPrompt {
+                                        coroutineScope.launch {
+                                            UserPrefs.setUpdate(context, "1")
+                                            UserPrefs.setScanSession(context, false)
+                                            val savedPin = database.userDao().pinDao()?.pin
+                                            navController.navigate("license_preview/${savedPin}") {
+                                                popUpTo("login_pin") { inclusive = true }
+                                            }
+                                        }
+                                    }
+                                },
+                                colors = ButtonDefaults.textButtonColors(
+                                    contentColor = Color(0xFF1E5B4F)
+                                )
+                            ) {
+                                Icon(
+                                    imageVector = when (authenticatorType) {
+                                        BiometricManager.Authenticators.BIOMETRIC_WEAK -> Icons.Default.Face
+                                        else -> Icons.Default.Fingerprint
+                                    },
+                                    contentDescription = null,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    "Usar huella\no rostro",
+                                    fontFamily = patria,
+                                    fontSize = 14.sp,
+                                    maxLines = 2,
+                                    lineHeight = 15.sp
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.weight(1f))
+                        var forgetPin by remember { mutableStateOf(false) }
+                        Text(
+                            "¿Olvidaste tu PIN?",
+                            modifier = Modifier.clickable { forgetPin = true },
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF1E5B4F),
+                            fontSize = 14.sp
+                        )
+                        if (forgetPin) {
+                            val db = AppDatabase.getDatabase(context)
+                            ResetPinDialog(
+                                showDialog = true,
+                                onDismiss = { forgetPin = false },
+                                userDao = db.userDao(),
+                                licenseDao = db.licenseDao(),
+                                navController = navController
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(24.dp))
                 }
             }
         }
+    }
+
+    if (showPinError) {
+        AppDialog(
+            onDismiss = { showPinError = false },
+            icon = Icons.Default.Cancel,
+            title = "PIN incorrecto",
+            message = "El PIN ingresado no es válido. Verifícalo e inténtalo de nuevo.",
+            confirmText = "Intentar de nuevo",
+            iconTintColor = Color(0xFF611232),
+            buttonColor = Color(0xFF611232)
+        )
     }
 }
 
@@ -413,35 +473,6 @@ fun OtpInputFieldPINLogin(
                     )
                 }
             }
-
-            val context = LocalContext.current
-            val database = AppDatabase.getDatabase(context)
-            var forgetPin by remember { mutableStateOf(false) }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.End
-            ) {
-                Text(
-                    "Olvide mi PIN",
-                    modifier = Modifier
-                        .padding(10.dp)
-                        .clickable { forgetPin = true },
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF9D2449)
-                )
-            }
-
-            if (forgetPin) {
-                ResetPinDialog(
-                    showDialog = true,
-                    onDismiss = { forgetPin = false },
-                    userDao = database.userDao(),
-                    licenseDao = database.licenseDao(),
-                    navController = navController
-                )
-            }
         }
     }
 }
@@ -459,7 +490,7 @@ fun OtpDigitBoxPINLogin(
             .background(Color.White)
             .border(
                 width = if (isFocused) 3.dp else 1.dp,
-                color = if (isFocused) Color(0xFF9D2449) else Color.LightGray,
+                color = if (isFocused) Color(0xFF1E5B4F) else Color.LightGray,
                 shape = RoundedCornerShape(16.dp)
             ),
         contentAlignment = Alignment.Center

@@ -26,9 +26,11 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ifd.scr.licenciafederaldigital.data.database.AppDatabase
 import com.ifd.scr.licenciafederaldigital.navigation.BottomBar
+import com.ifd.scr.licenciafederaldigital.ui.components.ScanBackButton
 import com.ifd.scr.licenciafederaldigital.ui.theme.patria
 import com.ifd.scr.licenciafederaldigital.util.UserPrefs
 import com.ifd.scr.licenciafederaldigital.viewmodel.LicenseViewModel
+import kotlinx.coroutines.launch
 import mx.sct.licencia.ferroviaria.R
 
 // ── Paleta unificada ────────────────────────────────────────
@@ -54,6 +56,18 @@ fun TerminosScreen(
     val bodyFontSize      = if (isSmallScreen) 15.sp else 16.sp
     val horizontalPadding = if (isSmallScreen) 20.dp else 24.dp
     val activity          = LocalContext.current as Activity
+
+    // ── Destino de regreso según autenticación ──────────
+    var backDestination by remember { mutableStateOf("home") }
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(Unit) {
+        val db = AppDatabase.getDatabase(context)
+        val pin = db.userDao().pinDao()?.pin
+        backDestination = if (pin != null) "login_pin" else "home"
+    }
+
+    val isScanSession by UserPrefs.isScanSession(context).collectAsState(initial = false)
 
     val database: AppDatabase = AppDatabase.getDatabase(context)
     val licenseViewModel: LicenseViewModel = viewModel(
@@ -87,6 +101,20 @@ fun TerminosScreen(
     ) { padding ->
 
         BackHandler { activity.finishAffinity() }
+
+        // ── Botón de regreso — ambos flujos ──
+        ScanBackButton {
+            if (isScanSession) {
+                scope.launch { UserPrefs.setScanSession(context, false) }
+                navController.navigate(backDestination) {
+                    popUpTo(0) { inclusive = true }
+                }
+            } else {
+                navController.navigate("login_pin") {
+                    popUpTo(0) { inclusive = true }
+                }
+            }
+        }
 
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
 
